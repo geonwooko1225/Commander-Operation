@@ -70,6 +70,65 @@ public class Homepage {
         }
     }
 
+    private static void handleDefendChat(HttpExchange ex) throws IOException {
+        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String cat = param(body, "cat");
+            String user = param(body, "user");
+            String msg = param(body, "msg");
+            if (!msg.isEmpty()) {
+                defendChats.add(new String[]{
+                    cat.isEmpty() ? "일반" : cat,
+                    user.isEmpty() ? "Anonymous" : user,
+                    msg
+                });
+            }
+            sendJson(ex, "{\"ok\":true}");
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder("[");
+        synchronized (defendChats) {
+            for (int i = 0; i < defendChats.size(); i++) {
+                String[] c = defendChats.get(i);
+                if (i > 0) sb.append(",");
+                sb.append("{\"cat\":\"").append(esc(c[0]))
+                  .append("\",\"user\":\"").append(esc(c[1]))
+                  .append("\",\"msg\":\"").append(esc(c[2])).append("\"}");
+            }
+        }
+        sb.append("]");
+        sendJson(ex, sb.toString());
+    }
+
+    private static void handleSurvivalChat(HttpExchange ex) throws IOException {
+        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String user = param(body, "user");
+            String msg = param(body, "msg");
+            if (!msg.isEmpty()) {
+                survivalChats.add(new String[]{
+                    user.isEmpty() ? "Anonymous" : user,
+                    msg
+                });
+            }
+            sendJson(ex, "{\"ok\":true}");
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder("[");
+        synchronized (survivalChats) {
+            for (int i = 0; i < survivalChats.size(); i++) {
+                String[] c = survivalChats.get(i);
+                if (i > 0) sb.append(",");
+                sb.append("{\"user\":\"").append(esc(c[0]))
+                  .append("\",\"msg\":\"").append(esc(c[1])).append("\"}");
+            }
+        }
+        sb.append("]");
+        sendJson(ex, sb.toString());
+    }
+
     private static void handleAzAuth(HttpExchange ex) throws IOException {
         if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
             sendJson(ex, "{\"ok\":false}");
@@ -143,37 +202,3 @@ public class Homepage {
             "    shortcut_path = os.path.join(desktop, '" + shortcutName + "')\n" +
             "    with open(shortcut_path, 'w', encoding='utf-8') as sf:\n" +
             "        sf.write('@echo off\\nstart \"\" \"' + sys.executable + '\" \"' + app_path + '\"\\n')\n" +
-            "    print('[3/3] 바탕화면 실행 아이콘 생성 완료:', shortcut_path)\n" +
-            "print('전술 오퍼레이터를 즉시 실행합니다...')\n" +
-            "subprocess.Popen([sys.executable, app_path])\n";
-
-        byte[] bytes = installerPy.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
-        ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
-        ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
-        }
-    }
-
-    private static String getFullDefenseAppCode() {
-        return
-            "import math, cmath, tkinter as tk\n" +
-            "class DefenseOperatorApp:\n" +
-            "    def __init__(self, root):\n" +
-            "        self.root = root\n" +
-            "        self.root.title('COMMANDER OPERATION // OPERATOR CODE v0.4.0')\n" +
-            "        self.root.geometry('640x430')\n" +
-            "        self.root.configure(bg='#0a0b0d')\n" +
-            "        self.root.attributes('-topmost', True)\n" +
-            "        self.game = 'TDS'\n" +
-            "        self.db = {\n" +
-            "            'TDS': {'boss': 12000, 'path': 38.0, 'towers': [('Accelerator', 'DPS', 4, 0), ('Accelerator', 'DPS', 1, 0), ('Commander', 'SUP', 2, 0)]},\n" +
-            "            'TDX': {'boss': 25000, 'path': 42.0, 'towers': [('Golden Juggernaut', 'DPS', 5, 2), ('Golden Juggernaut', 'DPS', 1, 0), ('EDJ', 'SUP', 3, 0)]},\n" +
-            "            'TTD': {'boss': 45000, 'path': 35.0, 'towers': [('Titan Clockman', 'DPS', 6, 0), ('DJ TV Man', 'SUP', 2, 0)]},\n" +
-            "            'RTD': {'boss': 15000, 'path': 40.0, 'towers': [('Railgunner', 'DPS', 4, 0), ('Commander', 'SUP', 1, 0)]},\n" +
-            "            'LTD': {'boss': 18000, 'path': 36.0, 'towers': [('Tesla', 'DPS', 4, 0), ('DJ', 'SUP', 1, 0)]}\n" +
-            "        }\n" +
-            "        top = tk.Frame(root, bg='#14161b', pady=8, padx=10)\n" +
-            "        top.pack(fill='x')\n" +
-            "        tk.Label(top, text='OPERATOR CODE // QUANT HUD', fg='#FFD700', bg='#14161b', font=('Segoe UI', 11, 'bold')).pack(side='left')\n" +
