@@ -22,7 +22,6 @@ public class Homepage {
         defChats.add(new String[]{"PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."});
         surChats.add(new String[]{"Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block)로 패링하세요."});
 
-        // 매일 KST 00:00 자정 채팅 자동 초기화
         ScheduledExecutorService sch = Executors.newSingleThreadScheduledExecutor();
         final LocalDate[] lastDay = {LocalDate.now(ZoneId.of("Asia/Seoul"))};
         sch.scheduleAtFixedRate(() -> {
@@ -40,8 +39,6 @@ public class Homepage {
         server.createContext("/api/az/auth", Homepage::handleAzAuth);
         server.createContext("/api/az/action", Homepage::handleAzAction);
         server.createContext("/api/status", e -> sendJson(e, "{\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}"));
-
-        // 원클릭 자동 설치기 API (바탕화면 아이콘 생성 + 프로그램 자동 실행)
         server.createContext("/api/install/defend", e -> serveInstaller(e, true));
         server.createContext("/api/install/survivalist", e -> serveInstaller(e, false));
 
@@ -62,24 +59,35 @@ public class Homepage {
         byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index.html 파일을 같은 폴더에 넣어주세요.</h1>".getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(b);
+        }
     }
 
     private static void handleAzAuth(HttpExchange ex) throws IOException {
         String pw = param(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), "pw");
-        if (AZ_PASS.equals(pw)) sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
-        else sendJson(ex, "{\"ok\":false}");
+        if (AZ_PASS.equals(pw)) {
+            sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
+        } else {
+            sendJson(ex, "{\"ok\":false}");
+        }
     }
 
     private static void handleAzAction(HttpExchange ex) throws IOException {
         String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        if (!AZ_PASS.equals(param(body, "pw"))) { sendJson(ex, "{\"ok\":false}"); return; }
+        if (!AZ_PASS.equals(param(body, "pw"))) {
+            sendJson(ex, "{\"ok\":false}");
+            return;
+        }
         String act = param(body, "act");
-        if ("notice".equals(act) && !param(body, "n").isEmpty()) notice = param(body, "n");
-        else if ("roll".equals(act)) {
+        if ("notice".equals(act) && !param(body, "n").isEmpty()) {
+            notice = param(body, "n");
+        } else if ("roll".equals(act)) {
             String[] g = {"TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH"};
             featuredGame = g[new Random().nextInt(g.length)];
-        } else if ("reset_chat".equals(act)) { resetChats(); }
+        } else if ("reset_chat".equals(act)) {
+            resetChats();
+        }
         sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
     }
 
@@ -90,11 +98,12 @@ public class Homepage {
         String py = isDef ? "operator_app.py" : "survivalist_app.py";
 
         String appCode = isDef ? getDefenseAppCode() : getSurvivalistAppCode();
+        String escapedAppCode = appCode.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
 
         String script = "import os,sys,subprocess\n"
             + "d=os.path.join(os.environ.get('LOCALAPPDATA',os.path.expanduser('~')),'CommanderOperation','" + dir + "')\n"
             + "os.makedirs(d,exist_ok=True);p=os.path.join(d,'" + py + "')\n"
-            + "open(p,'w',encoding='utf-8').write(\"" + appCode.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\")\n"
+            + "open(p,'w',encoding='utf-8').write(\"" + escapedAppCode + "\")\n"
             + "dk=os.path.join(os.path.expanduser('~'),'Desktop')\n"
             + "if os.path.exists(dk): open(os.path.join(dk,'" + bat + "'),'w',encoding='utf-8').write('@echo off\\nstart \"\" \"'+sys.executable+'\" \"'+p+'\"\\n')\n"
             + "subprocess.Popen([sys.executable,p])\n";
@@ -103,7 +112,9 @@ public class Homepage {
         ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
         ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fname + "\"");
         ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(b);
+        }
     }
 
     private static String getDefenseAppCode() {
