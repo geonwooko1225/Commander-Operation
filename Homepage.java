@@ -131,3 +131,14 @@ public class Homepage {
         try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
 }
+server.createContext("/favicon.ico", ex -> {
+    Path p = Paths.get("co_gold.ico");
+    if (Files.exists(p)) {
+        byte[] b = Files.readAllBytes(p);
+        ex.getResponseHeaders().set("Content-Type", "image/x-icon");
+        ex.sendResponseHeaders(200, b.length);
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+    } else {
+        ex.sendResponseHeaders(404, -1);
+    }
+});
