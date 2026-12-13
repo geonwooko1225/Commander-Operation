@@ -11,25 +11,25 @@ import java.util.concurrent.*;
 public class Homepage {
     private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
     private static final String AZ_PASS = "oxfordstareliet001";
+
     private static String notice = "LIVE: Commander Operation v0.4.0 — Real-Time Tactical Quant Portal";
     private static String featuredGame = "TDS";
+
     private static final List<String[]> defChats = Collections.synchronizedList(new ArrayList<>());
     private static final List<String[]> surChats = Collections.synchronizedList(new ArrayList<>());
 
     public static void main(String[] args) throws Exception {
-        defChats.add(new String[]{"T.w.P", "PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵(72% 미만)이 핵심입니다."});
+        defChats.add(new String[]{"PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."});
         surChats.add(new String[]{"Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block)로 패링하세요."});
 
+        // 매일 KST 00:00 자정 채팅 자동 초기화
         ScheduledExecutorService sch = Executors.newSingleThreadScheduledExecutor();
         final LocalDate[] lastDay = {LocalDate.now(ZoneId.of("Asia/Seoul"))};
         sch.scheduleAtFixedRate(() -> {
             LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
             if (!today.equals(lastDay[0])) {
                 lastDay[0] = today;
-                defChats.clear();
-                surChats.clear();
-                defChats.add(new String[]{"SYSTEM", "SYSTEM", "KST 00:00 자정 초기화 완료."});
-                surChats.add(new String[]{"SYSTEM", "KST 00:00 자정 초기화 완료."});
+                resetChats();
             }
         }, 0, 30, TimeUnit.SECONDS);
 
@@ -40,16 +40,26 @@ public class Homepage {
         server.createContext("/api/az/auth", Homepage::handleAzAuth);
         server.createContext("/api/az/action", Homepage::handleAzAction);
         server.createContext("/api/status", e -> sendJson(e, "{\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}"));
+
+        // 원클릭 자동 설치기 API (바탕화면 아이콘 생성 + 프로그램 자동 실행)
         server.createContext("/api/install/defend", e -> serveInstaller(e, true));
         server.createContext("/api/install/survivalist", e -> serveInstaller(e, false));
+
         server.setExecutor(Executors.newCachedThreadPool());
         server.start();
-        System.out.println("COMMANDER OPERATION ONLINE ON PORT " + PORT);
+        System.out.println("COMMANDER OPERATION SERVER ONLINE -> http://localhost:" + PORT);
+    }
+
+    private static void resetChats() {
+        defChats.clear();
+        surChats.clear();
+        defChats.add(new String[]{"SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 대화 기록이 초기화되었습니다."});
+        surChats.add(new String[]{"SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 서바이브리스트 대화 기록이 초기화되었습니다."});
     }
 
     private static void serveHtml(HttpExchange ex) throws IOException {
-        Path p = Files.exists(Paths.get("index2.html")) ? Paths.get("index2.html") : Paths.get("index.html");
-        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index.html missing</h1>".getBytes(StandardCharsets.UTF_8);
+        Path p = Paths.get("index.html");
+        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index.html 파일을 같은 폴더에 넣어주세요.</h1>".getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(200, b.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(b); }
@@ -69,18 +79,17 @@ public class Homepage {
         else if ("roll".equals(act)) {
             String[] g = {"TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH"};
             featuredGame = g[new Random().nextInt(g.length)];
-        } else if ("reset_chat".equals(act)) { defChats.clear(); surChats.clear(); }
+        } else if ("reset_chat".equals(act)) { resetChats(); }
         sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
     }
 
     private static void serveInstaller(HttpExchange ex, boolean isDef) throws IOException {
         String fname = isDef ? "CommanderOperatorInstaller.py" : "CommanderSurvivalistInstaller.py";
         String dir = isDef ? "CommanderOperator" : "CommanderSurvivalist";
-        String bat = isDef ? "Commander Operator.bat" : "Commander Survivalist.bat";
+        String bat = isDef ? "Commander Operator (Defense).bat" : "Commander Survivalist (Hide & Seek).bat";
         String py = isDef ? "operator_app.py" : "survivalist_app.py";
-        String appCode = isDef
-            ? "import tkinter as tk\nr=tk.Tk();r.title('OPERATOR CODE');r.geometry('520x320');r.configure(bg='#0a0b0d');r.attributes('-topmost',True)\ntk.Label(r,text='COMMANDER OPERATION // OPERATOR CODE ACTIVE',fg='#FFD700',bg='#0a0b0d',font=('Segoe UI',12,'bold')).pack(pady=25)\ntk.Label(r,text='[M] Complex Plane Radar  |  [V] Wave Quant Skip Ready',fg='#00E5FF',bg='#0a0b0d',font=('Segoe UI',10)).pack(pady=10)\nr.mainloop()\n"
-            : "import time,tkinter as tk\nr=tk.Tk();r.title('SURVIVALIST CODE');r.geometry('520x320');r.configure(bg='#0a0b0d');r.attributes('-topmost',True)\ntk.Label(r,text='SURVIVALIST CODE // 0.001s M1 PARRY RADAR ACTIVE',fg='#00E5FF',bg='#0a0b0d',font=('Segoe UI',12,'bold')).pack(pady=25)\ntk.Label(r,text='Forsaken & Die of Death (105 Roles) Zero-ESP Safe',fg='#10B981',bg='#0a0b0d',font=('Segoe UI',10)).pack(pady=10)\nr.mainloop()\n";
+
+        String appCode = isDef ? getDefenseAppCode() : getSurvivalistAppCode();
 
         String script = "import os,sys,subprocess\n"
             + "d=os.path.join(os.environ.get('LOCALAPPDATA',os.path.expanduser('~')),'CommanderOperation','" + dir + "')\n"
@@ -97,57 +106,42 @@ public class Homepage {
         try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
 
-    private static void handleDefChat(HttpExchange ex) throws IOException {
-        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String m = param(b, "m");
-            if (!m.isEmpty()) defChats.add(new String[]{"전략 & 컨설팅", param(b, "u").isEmpty() ? "Cmd" : param(b, "u"), m});
-        }
-        StringBuilder sb = new StringBuilder("[");
-        synchronized (defChats) {
-            for (int i = 0; i < defChats.size(); i++) {
-                String[] c = defChats.get(i);
-                sb.append("{\"r\":\"").append(esc(c[0])).append("\",\"u\":\"").append(esc(c[1])).append("\",\"m\":\"").append(esc(c[2])).append("\"}");
-                if (i < defChats.size() - 1) sb.append(",");
-            }
-        }
-        sendJson(ex, sb.append("]").toString());
+    private static String getDefenseAppCode() {
+        return "import tkinter as tk\n"
+            + "class DefenseApp:\n"
+            + "    def __init__(self, r):\n"
+            + "        self.r=r; r.title('COMMANDER OPERATION // OPERATOR CODE'); r.geometry('620x400'); r.configure(bg='#090a0f'); r.attributes('-topmost',True)\n"
+            + "        self.g='TDS'\n"
+            + "        self.db={'TDS':(12000,38.0,[('Accelerator','DPS',4),('Accelerator','DPS',1),('Commander','SUP',2)]),'TDX':(25000,42.0,[('Golden Juggernaut','DPS',7),('Golden Juggernaut','DPS',1),('EDJ','SUP',3)]),'TTD':(45000,35.0,[('Titan Clockman','DPS',6),('DJ TV Man','SUP',2)]),'RTD':(15000,40.0,[('Railgunner','DPS',4),('Commander','SUP',1)]),'LTD':(18000,36.0,[('Tesla','DPS',4),('DJ','SUP',1)])}\n"
+            + "        top=tk.Frame(r,bg='#12151e',pady=8,padx=10); top.pack(fill='x')\n"
+            + "        tk.Label(top,text='OPERATOR CODE // QUANT HUD',fg='#FFD700',bg='#12151e',font=('Segoe UI',11,'bold')).pack(side='left')\n"
+            + "        for x in ['TDS','TDX','TTD','RTD','LTD']: tk.Button(top,text=x,command=lambda k=x:self.set_g(k),bg='#222',fg='#fff',relief='flat',padx=8).pack(side='right',padx=2)\n"
+            + "        self.box=tk.Text(r,bg='#050608',fg='#e2e8f0',font=('Consolas',10),height=15,bd=0,padx=12,pady=10); self.box.pack(fill='both',expand=True,padx=10,pady=8)\n"
+            + "        bar=tk.Frame(r,bg='#090a0f',pady=6); bar.pack(fill='x',padx=10)\n"
+            + "        tk.Button(bar,text='[M] 업그레이드 레이더',command=self.radar,bg='#ff6b00',fg='#fff',font=('Segoe UI',9,'bold'),relief='flat',padx=10,pady=5).pack(side='left',padx=4)\n"
+            + "        tk.Button(bar,text='[V] 웨이브 스킵 퀀트',command=self.quant,bg='#00e5ff',fg='#000',font=('Segoe UI',9,'bold'),relief='flat',padx=10,pady=5).pack(side='left',padx=4)\n"
+            + "        self.set_g('TDS')\n"
+            + "    def set_g(self,g): self.g=g; self.radar()\n"
+            + "    def radar(self):\n"
+            + "        ts=self.db[self.g][2]; avg=sum(t[2] for t in ts)/len(ts); self.box.delete('1.0','end')\n"
+            + "        self.box.insert('end',f'=== [{self.g}] 복소평면 레이더 우선순위 (평균 Lv.{avg:.2f}) ===\\n\\n')\n"
+            + "        for n,role,lv in ts:\n"
+            + "            sc=max(0.0,(avg-lv)*(2.0 if role=='SUP' else 1.0))\n"
+            + "            self.box.insert('end',f'• {n} [{role}] Lv.{lv} | 우선순위 점수: {sc:.2f}\\n')\n"
+            + "    def quant(self):\n"
+            + "        boss,path,ts=self.db[self.g]\n"
+            + "        dps=sum((t[2]**2*45+30) for t in ts if t[1]=='DPS')*(1+sum(t[2]*0.08 for t in ts if t[1]=='SUP'))\n"
+            + "        ttk=boss/dps; ok=ttk<(path*0.72)\n"
+            + "        self.box.insert('end',f'\\n=== [V] 웨이브 스킵 퀀트 ===\\n총 DPS: {dps:.1f} | 예상 처치(TTK): {ttk:.2f}s (경로 {path}s)\\n판정: '+('[SAFE TO SKIP] 안전 스킵 가능!' if ok else '[HOLD] 화력 보강 필요')+'\\n')\n"
+            + "if __name__=='__main__': root=tk.Tk(); DefenseApp(root); root.mainloop()\n";
     }
 
-    private static void handleSurChat(HttpExchange ex) throws IOException {
-        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String m = param(b, "m");
-            if (!m.isEmpty()) surChats.add(new String[]{param(b, "u").isEmpty() ? "Sur" : param(b, "u"), m});
-        }
-        StringBuilder sb = new StringBuilder("[");
-        synchronized (surChats) {
-            for (int i = 0; i < surChats.size(); i++) {
-                String[] c = surChats.get(i);
-                sb.append("{\"u\":\"").append(esc(c[0])).append("\",\"m\":\"").append(esc(c[1])).append("\"}");
-                if (i < surChats.size() - 1) sb.append(",");
-            }
-        }
-        sendJson(ex, sb.append("]").toString());
-    }
-
-    private static void sendJson(HttpExchange ex, String s) throws IOException {
-        byte[] b = s.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
-        ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
-    }
-
-    private static String esc(String s) {
-        return s.replace("\\", "\\\\").replace("\"", "'").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    private static String param(String b, String k) {
-        if (b == null) return "";
-        for (String p : b.split("&")) {
-            String[] kv = p.split("=", 2);
-            if (kv.length == 2 && kv[0].equals(k)) return URLDecoder.decode(kv[1], StandardCharsets.UTF_8).trim();
-        }
-        return "";
-    }
-}
+    private static String getSurvivalistAppCode() {
+        return "import time,tkinter as tk\n"
+            + "class SurvivalistApp:\n"
+            + "    def __init__(self,r):\n"
+            + "        self.r=r; r.title('SURVIVALIST CODE // 0.001s M1 RADAR'); r.geometry('520x340'); r.configure(bg='#090a0f'); r.attributes('-topmost',True)\n"
+            + "        self.cd=1.800; self.end=0.0\n"
+            + "        top=tk.Frame(r,bg='#12151e',pady=8,padx=12); top.pack(fill='x')\n"
+            + "        tk.Label(top,text='0.001s M1 PARRY RADAR',fg='#00E5FF',bg='#12151e',font=('Segoe UI',10,'bold')).pack(side='left')\n"
+            + "        tk.Button(top,text='Forsaken (1.8s)',command=lambda:self.set_cd(1.800),bg='#222',fg='#fff',relief='flat').pack(side='right',padx=2)\n"

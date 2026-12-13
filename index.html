@@ -2,220 +2,417 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Commander Operation</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 256 256'%3E%3Crect x='10' y='10' width='236' height='236' rx='45' fill='%2308080a' stroke='%23d4af37' stroke-width='14'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter, sans-serif' font-weight='900' font-size='115' fill='%23ffd700'%3ECO%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" as="style" crossorigin href="https://jsdelivr.net" />
+
 <style>
-  body { background:#08080a; color:#fff; font-family:sans-serif; margin:0; padding:20px; }
-  header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #333; padding-bottom:15px; margin-bottom:20px; }
-  .logo { font-family:'Times New Roman', serif; font-style:italic; font-weight:bold; font-size:26px; color:#ffd700; }
-  button { background:#1c1c26; color:#fff; border:1px solid #444; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:bold; }
-  button:hover { border-color:#ffd700; }
-  .gold { background:#f5b942; color:#000; border:none; }
-  .red { background:#2b1116; border-color:#ff4757; color:#ff6b81; }
-  .box { background:#121218; border:1px solid #2a2a36; border-radius:10px; padding:20px; margin-bottom:16px; position:relative; }
-  .hide { display:none !important; }
-  .paywall { position:absolute; inset:0; background:rgba(8,8,10,0.92); display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:10px; z-index:5; }
-  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:999; align-items:center; justify-content:center; }
-  .modal-in { background:#16161f; border:1px solid #ffd700; padding:24px; border-radius:10px; width:360px; }
-  input { background:#09090d; border:1px solid #444; color:#fff; padding:8px; border-radius:6px; width:100%; box-sizing:border-box; margin-bottom:10px; }
-  .dl { display:inline-block; background:#161620; border:1px solid #444; color:#ffd700; padding:12px 18px; border-radius:8px; text-decoration:none; font-weight:bold; margin-right:10px; }
-  .dl:hover { border-color:#ffd700; }
-</style>
-</head>
-<body>
-
-<header>
-  <div class="logo">Commander Operation</div>
-  <div id="nav1">
-    <button onclick="show('m-auth')">로그인 / 가입하기</button>
-    <button class="red" onclick="show('m-az')">Admin Zone (AZ)</button>
-  </div>
-  <div id="nav2" class="hide">
-    <span id="cp-val" style="color:#ffd700; margin-right:10px;">1,000 CP</span>
-    <span id="u-info" style="color:#00e5ff; margin-right:10px;"></span>
-    <button class="gold" onclick="show('m-up')">등급 업그레이드</button>
-    <button class="red" onclick="show('m-az')">Admin Zone (AZ)</button>
-    <button onclick="logout()">로그아웃</button>
-  </div>
-</header>
-
-<div class="box" style="color:#00e5ff; padding:12px 20px;">
-  📢 <span id="notice">공지 로딩 중...</span> | 올해 HCDC: <strong id="hcdc" style="color:#ffd700;">TDS</strong>
-</div>
-
-<!-- 1. 로그인 전 화면 -->
-<div id="view1" class="box" style="text-align:center; padding:40px 20px;">
-  <h1 style="font-family:'Times New Roman', serif; font-style:italic; color:#ffd700;">Welcome to Commander Operation</h1>
-  <p style="color:#aaa; margin-bottom:20px;">5대 타워 디펜스 초저지연 퀀트 전술 사령부</p>
-  <button class="gold" onclick="show('m-auth')">가입하기 / 로블록스 인증</button>
-  <button onclick="enter('Guest_Cmd')">체험 입장</button>
-</div>
-
-<!-- 2. 로그인 후 화면 -->
-<div id="view2" class="hide">
-  <div style="margin-bottom:15px;">
-    <button class="gold" onclick="tab('t-comm')">Community</button>
-    <button onclick="tab('t-cmd')">Commanding</button>
-    <button onclick="tab('t-op')">의견 거래소</button>
-  </div>
-
-  <div id="t-comm" class="box tab-sec">
-    <div id="pw" class="paywall">
-      <p>🔒 결제를 해야 같이 대화를 나눌 수 있습니다.</p>
-      <button class="gold" onclick="show('m-up')">등급 업그레이드 / 삼성페이</button>
-    </div>
-    <h3>KST 실시간 커뮤니티</h3>
-    <div id="chat-box" style="height:150px; overflow-y:auto; background:#09090d; padding:10px; margin-bottom:10px; border:1px solid #333;"></div>
-    <input id="chat-in" placeholder="메시지 입력..." style="width:75%; display:inline-block;">
-    <button class="gold" onclick="sendChat()" style="width:20%;">전송</button>
-  </div>
-
-  <div id="t-cmd" class="box tab-sec hide">
-    <h3>Commanding 단축키</h3>
-    <p>[M] 타워핀 | [O] 웨이브 적정보 | [I] 타겟팅 | [V] 퀀트스킵 | [Y] 지형스캔 | [T] AI 전술핀</p>
-  </div>
-
-  <div id="t-op" class="box tab-sec hide">
-    <h3>의견 거래소 (CALL / PUT - 100 CP)</h3>
-    <div id="op-box"></div>
-  </div>
-</div>
-
-<!-- 하단 설치 박스 (ZIP 파일로 신뢰 경고 우회) -->
-<div style="margin-top:30px; border-top:1px solid #333; padding-top:20px;">
-  <a href="/download/win" download="CommanderOperation_Win.zip" class="dl">🪟 Windows 설치 (.zip)</a>
-  <a href="/download/mac" download="CommanderOperation_Mac.zip" class="dl">🍎 Mac 설치 (.zip)</a>
-</div>
-
-<!-- 모달: 인증 -->
-<div id="m-auth" class="modal">
-  <div class="modal-in">
-    <h3 style="color:#ffd700;">로블록스 계정 인증</h3>
-    <input id="nick" placeholder="로블록스 닉네임 입력">
-    <p style="font-size:13px; color:#00e5ff;">인증 코드: CMD-OP-84920</p>
-    <button class="gold" onclick="authDone()">인증 완료 및 입장</button>
-    <button onclick="hide('m-auth')">닫기</button>
-  </div>
-</div>
-
-<!-- 모달: 업그레이드 -->
-<div id="m-up" class="modal">
-  <div class="modal-in">
-    <h3 style="color:#ffd700;">등급 업그레이드 (삼성페이)</h3>
-    <p><button onclick="up('CI')" style="width:100%;">Commander [CI] ($3.99)</button></p>
-    <p><button onclick="up('AC')" style="width:100%;">Advanced [AC] ($7.99)</button></p>
-    <p><button onclick="up('HC')" style="width:100%;">Highest [A1/HC] ($13.99)</button></p>
-    <button onclick="hide('m-up')">닫기</button>
-  </div>
-</div>
-
-<!-- 모달: AZ -->
-<div id="m-az" class="modal">
-  <div class="modal-in" style="border-color:#ff4757;">
-    <h3 style="color:#ff6b81;">🛡️ ADMIN ZONE (AZ)</h3>
-    <input id="az-in" placeholder="새 공지 입력">
-    <button class="gold" onclick="azNotice()" style="width:100%; margin-bottom:10px;">공지 배포</button>
-    <button class="red" onclick="azRoll()" style="width:100%; margin-bottom:10px;">🎲 HCDC 종목 랜덤 추첨</button>
-    <button onclick="hide('m-az')" style="width:100%;">닫기</button>
-  </div>
-</div>
-
-<script>
-  var user = "", cp = 1000, tier = "FREE";
-  function show(id) { document.getElementById(id).style.display = "flex"; }
-  function hide(id) { document.getElementById(id).style.display = "none"; }
-
-  function enter(name) {
-    user = name || "Cmd_Minjun";
-    document.getElementById("nav1").classList.add("hide");
-    document.getElementById("nav2").classList.remove("hide");
-    document.getElementById("view1").classList.add("hide");
-    document.getElementById("view2").classList.remove("hide");
-    document.getElementById("u-info").innerText = user + " [" + tier + "]";
-    sync();
+  :root {
+    --bg-main: #090a0f;
+    --bg-card: #12151e;
+    --bg-card-hover: #181c28;
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --gold: #ffd700;
+    --gold-border: #d4af37;
+    --accent-cyan: #00e5ff;
+    --accent-orange: #ff6b00;
   }
 
-  function authDone() {
-    var n = document.getElementById("nick").value;
-    hide("m-auth");
-    enter(n);
+  * {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.6;
   }
 
-  function logout() {
-    document.getElementById("nav2").classList.add("hide");
-    document.getElementById("nav1").classList.remove("hide");
-    document.getElementById("view2").classList.add("hide");
-    document.getElementById("view1").classList.remove("hide");
+  /* 1. 최상단 글로벌 헤더 */
+  .top-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(9, 10, 15, 0.88);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 14px 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 
-  function up(t) {
-    tier = t;
-    document.getElementById("u-info").innerText = user + " [" + tier + "]";
-    document.getElementById("pw").classList.add("hide");
-    hide("m-up");
-    alert(t + " 등급 활성화 완료!");
+  /* 왼쪽 로고 + 호버 드롭다운 */
+  .logo-area {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  .co-logo-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #0d0f14;
+    border: 1.5px solid var(--gold-border);
+    color: var(--gold);
+    font-weight: 900;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .brand-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: #fff;
+  }
+  .menu-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    background: rgba(255, 215, 0, 0.14);
+    padding: 2px 8px;
+    border-radius: 999px;
+    display: none;
+  }
+  .logo-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 8px;
+    min-width: 230px;
+    background: #141824;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  }
+  .logo-area.logged-in:hover .logo-dropdown { display: block; }
+  .dropdown-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .dropdown-btn:hover {
+    background: rgba(255, 215, 0, 0.12);
+    color: var(--gold);
   }
 
-  function tab(id) {
-    var list = document.getElementsByClassName("tab-sec");
-    for (var i = 0; i < list.length; i++) list[i].classList.add("hide");
-    document.getElementById(id).classList.remove("hide");
+  /* 오른쪽 타원형 Enjoy + Sign up + Log in */
+  .right-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-enjoy {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 26px;
+    font-size: 14px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .btn-enjoy:hover {
+    background: var(--gold);
+    transform: translateY(-2px);
+  }
+  .btn-pill-ghost {
+    background: transparent;
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    padding: 7px 17px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn-pill-ghost:hover { border-color: #fff; color: #fff; }
+  .btn-pill-gold {
+    background: rgba(255, 215, 0, 0.14);
+    color: var(--gold);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    border-radius: 999px;
+    padding: 7px 17px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
   }
 
-  async function sendChat() {
-    var v = document.getElementById("chat-in").value;
-    if (!v) return;
-    document.getElementById("chat-in").value = "";
-    await fetch("/api/chat", { method: "POST", body: new URLSearchParams({ r: "T.w.P", u: user, m: v }) });
-    sync();
+  /* 2. 히어로 트레일러 커버 */
+  .hero-cover {
+    position: relative;
+    width: 100%;
+    height: 540px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #050608;
+  }
+  .hero-cover iframe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100vw;
+    height: 56.25vw;
+    min-height: 100%;
+    min-width: 177.77vh;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    border: none;
+    filter: brightness(0.45);
+  }
+  .hero-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(9,10,15,0.35) 0%, var(--bg-main) 100%);
+    z-index: 1;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 780px;
+    padding: 0 24px;
+  }
+  .hero-tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 215, 0, 0.35);
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  .hero-title {
+    font-size: 50px;
+    font-weight: 900;
+    letter-spacing: -1.3px;
+    line-height: 1.15;
+    margin: 0 0 16px 0;
+    color: #ffffff;
+  }
+  @media (max-width: 768px) { .hero-title { font-size: 32px; } .hero-cover { height: 420px; } }
+  .hero-subtitle {
+    font-size: 17px;
+    color: #cbd5e1;
+    margin: 0 0 32px 0;
+  }
+  .btn-letsgo {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 38px;
+    font-size: 16px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .btn-letsgo:hover {
+    background: var(--gold);
+    transform: translateY(-3px);
   }
 
-  async function bet(id, s) {
-    if (cp < 100) return alert("CP 부족");
-    cp -= 100;
-    document.getElementById("cp-val").innerText = cp + " CP";
-    await fetch("/api/op", { method: "POST", body: new URLSearchParams({ id: id, s: s }) });
-    sync();
+  /* 3. 메인 컨테이너: 소개란 & 모드 전환 & 설치 */
+  .main-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 24px 100px 24px;
+  }
+  .section-heading {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .section-heading span {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .section-heading h2 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+    margin: 8px 0 10px 0;
+  }
+  .section-heading p {
+    color: var(--text-muted);
+    font-size: 15.5px;
+    margin: 0;
   }
 
-  async function azNotice() {
-    var n = document.getElementById("az-in").value;
-    await fetch("/api/az", { method: "POST", body: new URLSearchParams({ n: n }) });
-    document.getElementById("az-in").value = "";
-    sync();
-    alert("공지 배포 완료!");
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 56px;
+  }
+  @media (max-width: 860px) { .feature-grid { grid-template-columns: 1fr; } }
+  .feature-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 28px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 215, 0, 0.4);
+  }
+  .feature-card h3 {
+    font-size: 19px;
+    font-weight: 800;
+    margin: 10px 0;
+  }
+  .feature-card p {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: 0;
   }
 
-  async function azRoll() {
-    await fetch("/api/az", { method: "POST", body: new URLSearchParams({ act: "roll" }) });
-    sync();
-    alert("HCDC 추첨 완료!");
+  /* 모드 전환 탭 (Go to Defend / Go to Hide & Seek) */
+  .mode-switch-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .mode-tab {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 12px 26px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.18s;
+  }
+  .mode-tab.active {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
   }
 
-  async function sync() {
-    try {
-      var az = await (await fetch("/api/az")).json();
-      document.getElementById("notice").innerText = az.n;
-      document.getElementById("hcdc").innerText = az.g;
-
-      var chats = await (await fetch("/api/chat")).json();
-      var ch = "";
-      for (var i = 0; i < chats.length; i++) ch += "<div><b>" + chats[i].u + ":</b> " + chats[i].m + "</div>";
-      document.getElementById("chat-box").innerHTML = ch;
-
-      var ops = await (await fetch("/api/op")).json();
-      var oh = "";
-      for (var j = 0; j < ops.length; j++) {
-        oh += "<div style='margin:8px 0;'>" + ops[j].t + " (CALL:" + ops[j].c + " / PUT:" + ops[j].p + ") " +
-              "<button onclick=\"bet('" + ops[j].id + "','CALL')\">CALL</button> " +
-              "<button onclick=\"bet('" + ops[j].id + "','PUT')\">PUT</button></div>";
-      }
-      document.getElementById("op-box").innerHTML = oh;
-    } catch (e) {}
+  /* 선택된 모드 설치 & 커뮤니티 카드 */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 860px) { .workspace-grid { grid-template-columns: 1fr; } }
+  .glass-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    padding: 30px;
+  }
+  .install-cta {
+    display: inline-block;
+    margin-top: 18px;
+    background: var(--gold);
+    color: #000000;
+    font-weight: 800;
+    font-size: 14.5px;
+    padding: 14px 28px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: 0.18s;
+  }
+  .install-cta:hover {
+    background: #ffe44d;
+    transform: translateY(-2px);
   }
 
-  sync();
-  setInterval(sync, 5000);
-</script>
-</body>
-</html>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 256 256'%3E%3Crect x='10' y='10' width='236' height='236' rx='45' fill='%2308080a' stroke='%23d4af37' stroke-width='14'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Times New Roman, serif' font-style='italic' font-weight='bold' font-size='125' fill='%23ffd700'%3ECO%3C/text%3E%3C/svg%3E">
+  .chat-feed {
+    height: 240px;
+    overflow-y: auto;
+    background: #090a0f;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 13.5px;
+    margin-bottom: 12px;
+  }
+  .chat-row { margin-bottom: 10px; color: #e2e8f0; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input {
+    background: #090a0f;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    width: 100%;
+  }
+
+  /* 모달 (결제창 / 로그인 / 언어변경) */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .modal-window {
+    background: #12151e;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    border-radius: 22px;
+    padding: 28px;
+    width: 580px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-window input, .modal-window select {
+    width: 100%;
+    background: #090a0f;
+    border: 1px solid #2a3040;
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    margin: 6px 0 14px 0;
+  }
+
