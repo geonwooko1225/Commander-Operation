@@ -16,6 +16,33 @@ public class Homepage {
     private static final List<List<String>> defChats = Collections.synchronizedList(new ArrayList<>());
     private static final List<List<String>> surChats = Collections.synchronizedList(new ArrayList<>());
 
+    private static final String HTML_B64 =
+        "PCFET0NUWVBFIGh0bWw+PGh0bWwgbGFuZz0na28nPjxoZWFkPjxtZXRhIGNoYXJzZXQ9J1VURi04Jz48bWV0YSBuYW1lPSd2aWV3cG9ydCcgY29udGVudD0nd2lkdGg9ZGV2aWNlLXdpZHRoLGluaXRpYWwtc2NhbGU9MSc+PHRpdGxlPkNvbW1hbmRlciBPcGVyYXRpb248L3RpdGxlPjxzdHlsZT4=" +
+        "Ym9keXtiYWNrZ3JvdW5kOiMwOTBhMGY7Y29sb3I6I2ZmZjtmb250LWZhbWlseTonU2Vnb2UgVUknLHNhbnMtc2VyaWY7bWF4LXdpZHRoOjg1MHB4O21hcmdpbjozMHB4IGF1dG87cGFkZGluZzoyMHB4O30=" +
+        "LmJveHtiYWNrZ3JvdW5kOiMxMzE2MjA7Ym9yZGVyOjFweCBzb2xpZCAjMmEzMDQyO2JvcmRlci1yYWRpdXM6MTJweDtwYWRkaW5nOjIwcHg7bWFyZ2luLWJvdHRvbToyMHB4O30=" +
+        "aDF7Y29sb3I6IzAwRTVGRjttYXJnaW4tdG9wOjA7fSBoM3tjb2xvcjojRkZENzAwO21hcmdpbi10b3A6MDt9" +
+        "YnV0dG9ue3BhZGRpbmc6MTJweCAyMHB4O2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6OHB4O2ZvbnQtd2VpZ2h0OmJvbGQ7Zm9udC1zaXplOjE1cHg7Y3Vyc29yOnBvaW50ZXI7bWFyZ2luLXJpZ2h0OjEwcHg7bWFyZ2luLWJvdHRvbToxMHB4O30=" +
+        "LmJ0bi1kZWZ7YmFja2dyb3VuZDojMTBCOTgxO2NvbG9yOiMwMDA7fSAuYnRuLXN1cntiYWNrZ3JvdW5kOiNFRjQ0NDQ7Y29sb3I6I2ZmZjt9IC5idG4tc2VuZHtiYWNrZ3JvdW5kOiMwMEU1RkY7Y29sb3I6IzAwMDtwYWRkaW5nOjEwcHggMThweDt9" +
+        "LmNoYXR7YmFja2dyb3VuZDojMDkwYTBmO2JvcmRlcjoxcHggc29saWQgIzIyMjtwYWRkaW5nOjEycHg7Ym9yZGVyLXJhZGl1czo4cHg7aGVpZ2h0OjE2MHB4O292ZXJmbG93LXk6YXV0bzttYXJnaW46MTBweCAwO2xpbmUtaGVpZ2h0OjEuNjt9" +
+        "aW5wdXR7cGFkZGluZzoxMHB4O3dpZHRoOjcwJTtib3JkZXItcmFkaXVzOjZweDtib3JkZXI6MXB4IHNvbGlkICMzMzM7YmFja2dyb3VuZDojMDkwYTBmO2NvbG9yOiNmZmY7fTwvc3R5bGU+PC9oZWFkPjxib2R5Pg==" +
+        "PGgxPkNPTU1BTkRFUiBPUEVSQVRJT04gLy8gUVVBTlQgVEVSTUlOQUw8L2gxPjxkaXYgY2xhc3M9J2JveCcgaWQ9J3N0YXR1c0JveCc+U2VydmVyIENvbm5lY3RpbmcuLi48L2Rpdj4=" +
+        "PGRpdiBjbGFzcz0nYm94Jz48aDM+MS4gUm9ibG94IEhVRCBEb3dubG9hZDwvaDM+PHAgc3R5bGU9J2NvbG9yOiNhYWE7Zm9udC1zaXplOjE0cHg7Jz5Eb3dubG9hZCAucHkgYW5kIHJ1biB3aXRoIFJvYmxveCBXaW5kb3dlZCBtb2RlIChBbHQrRW50ZXIpLjwvcD4=" +
+        "PGJ1dHRvbiBjbGFzcz0nYnRuLWRlZicgb25jbGljaz0ibG9jYXRpb24uaHJlZj0nL2FwaS9pbnN0YWxsL2RlZmVuZCciPk9wZXJhdG9yIENvZGUgSFVEIChEZWZlbnNlKTwvYnV0dG9uPg==" +
+        "PGJ1dHRvbiBjbGFzcz0nYnRuLXN1cicgb25jbGljaz0ibG9jYXRpb24uaHJlZj0nL2FwaS9pbnN0YWxsL3N1cnZpdmFsaXN0JyI+U3RyYXRlZ3ktSG9ycm9yIENvZGUgSFVEIChET09SUyk8L2J1dHRvbj48L2Rpdj4=" +
+        "PGRpdiBjbGFzcz0nYm94Jz48aDM+Mi4gTGl2ZSBUYWN0aWNhbCBDaGF0IChET09SUyAmIERlZmVuc2UpPC9oMz48ZGl2IGNsYXNzPSdjaGF0JyBpZD0nY2hhdEJveCc+TG9hZGluZy4uLjwvZGl2Pg==" +
+        "PGlucHV0IGlkPSdtc2dJbnB1dCcgcGxhY2Vob2xkZXI9J1R5cGUgc3RyYXRlZ3kuLi4nIG9ua2V5cHJlc3M9ImlmKGV2ZW50LmtleT09PSdFbnRlcicpIHNlbmRNc2coKSIvPiA8YnV0dG9uIGNsYXNzPSdidG4tc2VuZCcgb25jbGljaz0nc2VuZE1zZygpJz5TZW5kPC9idXR0b24+PC9kaXY+" +
+        "PHNjcmlwdD5hc3luYyBmdW5jdGlvbiByZWZyZXNoKCl7dHJ5e2NvbnN0IHM9YXdhaXQgKGF3YWl0IGZldGNoKCcvYXBpL3N0YXR1cycpKS5qc29uKCk7ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3N0YXR1c0JveCcpLmlubmVySFRNTD0nPGIgc3R5bGU9ImNvbG9yOiMxMEI5ODE7Ij5PTkxJTkU8L2I+IHwgJytzLm5vdGljZSsnIHwgRmVhdHVyZWQ6IDxiIHN0eWxlPSJjb2xvcjojRkZENzAwOyI+JytzLmdhbWUrJzwvYj4nOw==" +
+        "Y29uc3QgZD1hd2FpdCAoYXdhaXQgZmV0Y2goJy9hcGkvY2hhdCcpKS5qc29uKCk7Y29uc3QgaD1hd2FpdCAoYXdhaXQgZmV0Y2goJy9hcGkvaHMvY2hhdCcpKS5qc29uKCk7Y29uc3QgYWxsPVsuLi5kLC4uLmhdOw==" +
+        "ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ2NoYXRCb3gnKS5pbm5lckhUTUw9YWxsLm1hcCh4PT4nPGRpdj48YiBzdHlsZT0iY29sb3I6IzAwRTVGRjsiPlsnK3gudSsnXTwvYj4gJyt4Lm0rJzwvZGl2PicpLmpvaW4oJycpO31jYXRjaChlKXt9fQ==" +
+        "YXN5bmMgZnVuY3Rpb24gc2VuZE1zZygpe2NvbnN0IGlucD1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbXNnSW5wdXQnKTtpZighaW5wLnZhbHVlLnRyaW0oKSlyZXR1cm47YXdhaXQgZmV0Y2goJy9hcGkvaHMvY2hhdCcse21ldGhvZDong1BPU1QnLGJvZHk6J3U9Q29tbWFuZGVyJm09JytlbmNvZGVVUklDb21wb25lbnQoaW5wLnZhbHVlKX0pO2lucC52YWx1ZT0nJztyZWZyZXNoKCk7fQ==" +
+        "cmVmcmVzaCgpO3NldEludGVydmFsKHJlZnJlc2gsMzAwMCk7PC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4=";
+
+    private static final String DEF_HUD_B64 =
+        "aW1wb3J0IHRraW50ZXIgYXMgdGsKcj10ay5UaygpO3IudGl0bGUoJ09QRVJBVE9SIENPREUnKTtyLmdlb21ldHJ5KCczODB4MjEwJyk7ci5jb25maWd1cmUoYmc9JyMwOTBhMGYnKTtyLmF0dHJpYnV0ZXMoJy10b3Btb3N0JyxUcnVlKQp0ay5MYWJlbChyLHRleHQ9J09QRVJBVE9SIENPREUgLy8gUVVBTlQgSFVEJyxmZz0nIzEwQjk4MScsYmc9JyMwOTBhMGYnLGZvbnQ9KCdTZWdvZSBVSScsMTEsJ2JvbGQnKSkucGFjayhwYWR5PTEyKQpsYmw9dGsuTGFiZWwocix0ZXh0PSdbUkVBRFldIDcyJSBTa2lwICYgU1VQIDIuMHgnLGZnPScjMDBFNUZGJyxmZz0nIzAwRTVGRicsYmc9JyMwOTBhMGYnLGZvbnQ9KCdTZWdvZSBVSScsMTApKTtsYmwucGFjayhwYWR5PTgpCnRrLkJ1dHRvbihyLHRleHQ9J1NLSVAgNzIlIENIRUNLJyxmZz0nIzAwMCcsYmc9JyMxMEI5ODEnLGZvbnQ9KCdTZWdvZSBVSScsOSwnYm9sZCcpLGNvbW1hbmQ9bGFtYmRhOmxibC5jb25maWcodGV4dD0nW1NLSVAgTk9XXSA3MiUgVEhSRVNIT0xEIicpKS5wYWNrKHBhZHk9NSkKci5tYWlubG9vcCgpCg==";
+
+    private static final String SUR_HUD_B64 =
+        "aW1wb3J0IHRraW50ZXIgYXMgdGsKcm9vbT1bMV0Kcj10ay5UaygpO3IudGl0bGUoJ1NUUkFURUdZLUhPUlJPUiBDT0RFJyk7ci5nZW9tZXRyeSgnMzgweDIzMCcpO3IuY29uZmlndXJlKGJnPScjMDkwYTBmJyk7ci5hdHRyaWJ1dGVzKCctdG9wbW9zdCcsVHJ1ZSkKdGsuTGFiZWwocix0ZXh0PSdET09SUyBIT1RFTCBIRUxMICgxNTAlKScsZmc9JyNFRjQ0NDQnLGJnPScjMDkwYTBmJyxmb250PSgnU2Vnb2UgVUknLDExLCdib2xkJykpLnBhY2socGFkeT0xMCkKbGJsPXRrLkxhYmVsKHIsc3RyaW5nPScnKTtsYmwuY29uZmlnKHRleHQ9J1JPT006IDAwMSB8IFNBRkUgRE9PUjogMDAyJyxmZz0nI0ZGRDcwMCcsYmc9JyMwOTBhMGYnLGZvbnQ9KCdTZWdvZSBVSScsMTEsJ2JvbGQnKSk7bGJsLnBhY2socGFkeT04KQpkZWYgbnh0KCk6IHJvb21bMF0rPTE7IGxibC5jb25maWcodGV4dD1mJ1JPT006IHtyb29tWzBdOjAzZH0gfCBTQUZFIERPT1I6IHtyb29tWzBdKzE6MDNkfScpCnRrLkJ1dHRvbihyLHRleHQ9J05FWFQgUk9PTSAoKzEpIFtEVVBFIEdVQVJEXScsYmc9JyMzQjgyRjYnLGZnPScjZmZmJyxmb250PSgnU2Vnb2UgVUknLDksJ2JvbGQnKSxjb21tYW5kPW54dCkucGFjayhwYWR5PTQpCnRrLkJ1dHRvbihyLHRleHQ9J0ZMT09SIDEwMCBCUkVBS0VSIFBST0InLGJnPScjOEI1Q0Y2JyxmZz0nI2ZmZicsZm9udD0oJ1NlZ29lIFVJJyw5LCdib2xkJyksY29tbWFuZD1sYW1iZGE6bGJsLmNvbmZpZyh0ZXh0PSdGMTAwIFBSSU9SSVRZOiBSSUdIVCg2OCUpID4gTUlEKDIyJSknKSkucGFjayhwYWR5PTQpCnIubWFpbmxvb3AoKQo=";
+
     public static void main(String[] args) throws Exception {
         defChats.add(Arrays.asList("PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."));
         defChats.add(Arrays.asList("Tactician_K [AC]", "[M] 복소평면 레이더로 서포트(SUP) 2.0x 가중치 타워부터 올리세요."));
@@ -55,161 +82,34 @@ public class Homepage {
 
     private static void serveHtml(HttpExchange ex) throws IOException {
         Path p = Paths.get("index.html");
-        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : getBuiltInHtml().getBytes(StandardCharsets.UTF_8);
+        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : Base64.getDecoder().decode(HTML_B64);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(b);
+        }
     }
 
     private static void handleAzAuth(HttpExchange ex) throws IOException {
-        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendJson(ex, "{\"ok\":false}"); return; }
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, "{\"ok\":false}");
+            return;
+        }
         String pw = param(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), "pw");
-        if (AZ_PASS.equals(pw)) sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + esc(featuredGame) + "\"}");
-        else sendJson(ex, "{\"ok\":false}");
+        if (AZ_PASS.equals(pw)) {
+            sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + esc(featuredGame) + "\"}");
+        } else {
+            sendJson(ex, "{\"ok\":false}");
+        }
     }
 
     private static void handleAzAction(HttpExchange ex) throws IOException {
-        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendJson(ex, "{\"ok\":false}"); return; }
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, "{\"ok\":false}");
+            return;
+        }
         String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        if (!AZ_PASS.equals(param(body, "pw"))) { sendJson(ex, "{\"ok\":false}"); return; }
-        String act = param(body, "act");
-        if ("notice".equals(act) && !param(body, "n").isEmpty()) notice = param(body, "n");
-        else if ("roll".equals(act)) {
-            List<String> g = Arrays.asList("TDS", "TDX", "TTD", "DOORS (HOTEL HELL 150%)", "DOORS (A-1000)", "FORSAKEN");
-            featuredGame = g.get(new Random().nextInt(g.size()));
-        } else if ("reset_chat".equals(act)) resetChats();
-        sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + esc(featuredGame) + "\"}");
-    }
-
-    private static void serveInstaller(HttpExchange ex, boolean isDef) throws IOException {
-        String fname = isDef ? "OperatorHUD.py" : "DoorsStrategyHUD.py";
-        String appCode = isDef
-            ? "import tkinter as tk\n"
-              + "r=tk.Tk();r.title('OPERATOR CODE');r.geometry('380x210');r.configure(bg='#090a0f');r.attributes('-topmost',True)\n"
-              + "tk.Label(r,text='OPERATOR CODE // QUANT HUD',fg='#10B981',bg='#090a0f',font=('Segoe UI',11,'bold')).pack(pady=12)\n"
-              + "lbl=tk.Label(r,text='[READY] 72% Skip & SUP 2.0x 대기중',fg='#00E5FF',bg='#090a0f',font=('Segoe UI',10));lbl.pack(pady=8)\n"
-              + "tk.Button(r,text='SKIP 72% CHECK',bg='#10B981',fg='#000',font=('Segoe UI',9,'bold'),command=lambda:lbl.config(text='[SKIP NOW] 72% 임계치 도달!')).pack(pady=5)\n"
-              + "r.mainloop()\n"
-            : "import tkinter as tk\n"
-              + "room=[1]\n"
-              + "r=tk.Tk();r.title('STRATEGY-HORROR CODE');r.geometry('380x230');r.configure(bg='#090a0f');r.attributes('-topmost',True)\n"
-              + "tk.Label(r,text='DOORS HOTEL HELL (150%)',fg='#EF4444',bg='#090a0f',font=('Segoe UI',11,'bold')).pack(pady=10)\n"
-              + "lbl=tk.Label(r,text='현재 방: 001 | 다음 정답 문: 002',fg='#FFD700',bg='#090a0f',font=('Segoe UI',11,'bold'));lbl.pack(pady=8)\n"
-              + "def nxt(): room[0]+=1; lbl.config(text=f'현재 방: {room[0]:03d} | 다음 정답 문: {room[0]+1:03d}')\n"
-              + "tk.Button(r,text='다음 방 (+1) [듀프 차단]',bg='#3B82F6',fg='#fff',font=('Segoe UI',9,'bold'),command=nxt).pack(pady=4)\n"
-              + "tk.Button(r,text='100층 스위치 확률 보기',bg='#8B5CF6',fg='#fff',font=('Segoe UI',9,'bold'),command=lambda:lbl.config(text='100층 우선순위: 우측(68%) > 중앙(22%)')).pack(pady=4)\n"
-              + "r.mainloop()\n";
-
-        byte[] b = appCode.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
-        ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fname + "\"");
-        ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
-    }
-
-    private static void handleDefChat(HttpExchange ex) throws IOException {
-        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String m = param(b, "m");
-            if (!m.isEmpty()) defChats.add(Arrays.asList(param(b, "u").isEmpty() ? "Commander" : param(b, "u"), m));
+        if (!AZ_PASS.equals(param(body, "pw"))) {
+            sendJson(ex, "{\"ok\":false}");
+            return;
         }
-        sendList(ex, defChats);
-    }
-
-    private static void handleSurChat(HttpExchange ex) throws IOException {
-        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String m = param(b, "m");
-            if (!m.isEmpty()) surChats.add(Arrays.asList(param(b, "u").isEmpty() ? "Doors_Runner" : param(b, "u"), m));
-        }
-        sendList(ex, surChats);
-    }
-
-    private static void sendList(HttpExchange ex, List<List<String>> list) throws IOException {
-        StringBuilder sb = new StringBuilder("[");
-        synchronized (list) {
-            for (int i = 0; i < list.size(); i++) {
-                List<String> c = list.get(i);
-                sb.append("{\"u\":\"").append(esc(c.get(0))).append("\",\"m\":\"").append(esc(c.get(1))).append("\"}");
-                if (i < list.size() - 1) sb.append(",");
-            }
-        }
-        sb.append("]");
-        sendJson(ex, sb.toString());
-    }
-
-    private static String param(String body, String key) {
-        if (body == null || body.isEmpty()) return "";
-        for (String pair : body.split("&")) {
-            String[] kv = pair.split("=", 2);
-            if (kv.length == 2 && kv[0].equals(key)) {
-                return URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
-            }
-        }
-        return "";
-    }
-
-    private static String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
-    }
-
-    private static void sendJson(HttpExchange ex, String json) throws IOException {
-        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
-        ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
-        ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
-    }
-
-    private static String getBuiltInHtml() {    private static String getBuiltInHtml() {
-        return "<!DOCTYPE html><html lang='ko'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Commander Operation</title>"
-            + "<style>"
-            + "body{background:#090a0f;color:#fff;font-family:'Segoe UI',sans-serif;max-width:850px;margin:30px auto;padding:20px;}"
-            + ".box{background:#131620;border:1px solid #2a3042;border-radius:12px;padding:20px;margin-bottom:20px;}"
-            + "h1{color:#00E5FF;margin-top:0;} h3{color:#FFD700;margin-top:0;}"
-            + "button{padding:12px 20px;border:none;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;margin-right:10px;margin-bottom:10px;}"
-            + ".btn-def{background:#10B981;color:#000;} .btn-sur{background:#EF4444;color:#fff;} .btn-send{background:#00E5FF;color:#000;padding:10px 18px;}"
-            + "button:active{transform:scale(0.97);}"
-            + ".chat{background:#090a0f;border:1px solid #222;padding:12px;border-radius:8px;height:160px;overflow-y:auto;margin:10px 0;line-height:1.6;}"
-            + "input{padding:10px;width:70%;border-radius:6px;border:1px solid #333;background:#090a0f;color:#fff;}"
-            + "</style></head><body>"
-            + "<h1>⚡ COMMANDER OPERATION // QUANT TERMINAL</h1>"
-            + "<div class='box' id='statusBox'>서버 연결 중...</div>"
-            + "<div class='box'><h3>1. 로블록스 전용 HUD 다운로드</h3>"
-            + "<p style='color:#aaa;font-size:14px;'>다운받은 .py 파일을 실행하면 로블록스 창 모드(Alt+Enter) 화면 위에 항상 고정됩니다.</p>"
-            + "<button class='btn-def' onclick=\"location.href='/api/install/defend'\">🟢 Operator Code HUD 받기 (Defense)</button>"
-            + "<button class='btn-sur' onclick=\"location.href='/api/install/survivalist'\">🔴 Strategy-Horror Code HUD 받기 (DOORS)</button>"
-            + "</div>"
-            + "<div class='box'><h3>2. 실시간 전술 채팅 (DOORS & Defense)</h3>"
-            + "<div class='chat' id='chatBox'>불러오는 중...</div>"
-            + "<input id='msgInput' placeholder='전략 메시지를 입력하세요...' onkeypress=\"if(event.key==='Enter') sendMsg()\"/>"
-            + "<button class='btn-send' onclick='sendMsg()'>전송</button></div>"
-            + "<script>"
-            + "async function refresh(){"
-            + "  try{"
-            + "    const s = await (await fetch('/api/status')).json();"
-            + "    document.getElementById('statusBox').innerHTML = '<b style=\"color:#10B981;\">● ONLINE</b> | ' + s.notice + ' | 추천: <b style=\"color:#FFD700;\">' + s.game + '</b>';"
-            + "    const d = await (await fetch('/api/chat')).json();"
-            + "    const h = await (await fetch('/api/hs/chat')).json();"
-            + "    const all = [...d, ...h];"
-            + "    document.getElementById('chatBox').innerHTML = all.map(x => '<div><b style=\"color:#00E5FF;\">[' + x.u + ']</b> ' + x.m + '</div>').join('');"
-            + "  }catch(e){}"
-            + "}"
-            + "async function sendMsg(){"
-            + "  const inp = document.getElementById('msgInput');"
-            + "  if(!inp.value.trim()) return;"
-            + "  await fetch('/api/hs/chat', {method:'POST', body:'u=Commander&m=' + encodeURIComponent(inp.value)});"
-            + "  inp.value = ''; refresh();"
-            + "}"
-            + "refresh(); setInterval(refresh, 3000);"
-            + "</script></body></html>";
-    }
-}
-
-        return "<!DOCTYPE html><html lang='ko'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Commander Operation</title>"
-            + "<style>"
-            + "body{background:#090a0f;color:#fff;font-family:'Segoe UI',sans-serif;max-width:850px;margin:30px auto;padding:20px;}"
-            + ".box{background:#131620;border:1px solid #2a3042;border-radius:12px;padding:20px;margin-bottom:20px;}"
-            + "h1{color:#00E5FF;margin-top:0;} h3{color:#FFD700;margin-top:0;}"
-    }
