@@ -1,7 +1,5 @@
-FROM eclipse-temurin:21-jdk-alpine
+FROM eclipse-temurin:17-jdk-alpine
 WORKDIR /app
-ENV TZ=Asia/Seoul
-COPY Homepage.java index.html ./
+COPY . .
 RUN javac -encoding UTF-8 Homepage.java
-EXPOSE 8080
-CMD ["java", "-Dfile.encoding=UTF-8", "Homepage"]
+CMD ["java", "Homepage"]
