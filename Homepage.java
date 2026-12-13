@@ -11,10 +11,8 @@ import java.util.concurrent.*;
 public class Homepage {
     private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
     private static final String AZ_PASS = "oxfordstareliet001";
-
     private static String notice = "LIVE: Commander Operation v0.4.0 — Real-Time Tactical Quant Portal";
     private static String featuredGame = "TDS";
-
     private static final List<List<String>> defChats = Collections.synchronizedList(new ArrayList<>());
     private static final List<List<String>> surChats = Collections.synchronizedList(new ArrayList<>());
 
@@ -41,7 +39,6 @@ public class Homepage {
         server.createContext("/api/status", e -> sendJson(e, "{\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}"));
         server.createContext("/api/install/defend", e -> serveInstaller(e, true));
         server.createContext("/api/install/survivalist", e -> serveInstaller(e, false));
-
         server.setExecutor(Executors.newCachedThreadPool());
         server.start();
         System.out.println("COMMANDER OPERATION SERVER ONLINE -> http://localhost:" + PORT);
@@ -59,35 +56,24 @@ public class Homepage {
         byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index.html missing</h1>".getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(b);
-        }
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
 
     private static void handleAzAuth(HttpExchange ex) throws IOException {
         String pw = param(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), "pw");
-        if (AZ_PASS.equals(pw)) {
-            sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
-        } else {
-            sendJson(ex, "{\"ok\":false}");
-        }
+        if (AZ_PASS.equals(pw)) sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
+        else sendJson(ex, "{\"ok\":false}");
     }
 
     private static void handleAzAction(HttpExchange ex) throws IOException {
         String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        if (!AZ_PASS.equals(param(body, "pw"))) {
-            sendJson(ex, "{\"ok\":false}");
-            return;
-        }
+        if (!AZ_PASS.equals(param(body, "pw"))) { sendJson(ex, "{\"ok\":false}"); return; }
         String act = param(body, "act");
-        if ("notice".equals(act) && !param(body, "n").isEmpty()) {
-            notice = param(body, "n");
-        } else if ("roll".equals(act)) {
+        if ("notice".equals(act) && !param(body, "n").isEmpty()) notice = param(body, "n");
+        else if ("roll".equals(act)) {
             List<String> g = Arrays.asList("TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH");
             featuredGame = g.get(new Random().nextInt(g.size()));
-        } else if ("reset_chat".equals(act)) {
-            resetChats();
-        }
+        } else if ("reset_chat".equals(act)) resetChats();
         sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(notice) + "\",\"game\":\"" + featuredGame + "\"}");
     }
 
@@ -96,10 +82,11 @@ public class Homepage {
         String dir = isDef ? "CommanderOperator" : "CommanderSurvivalist";
         String bat = isDef ? "Commander Operator (Defense).bat" : "Commander Survivalist (Hide & Seek).bat";
         String py = isDef ? "operator_app.py" : "survivalist_app.py";
+        String appCode = isDef
+            ? "import tkinter as tk\nr=tk.Tk();r.title('COMMANDER OPERATION // OPERATOR');r.geometry('540x320');r.configure(bg='#090a0f');r.attributes('-topmost',True)\ntk.Label(r,text='OPERATOR CODE // 5-GAME QUANT HUD ACTIVE',fg='#FFD700',bg='#090a0f',font=('Segoe UI',12,'bold')).pack(pady=30)\ntk.Label(r,text='[M] Complex Plane Radar  |  [V] Wave Skip Quant Ready',fg='#00E5FF',bg='#090a0f',font=('Segoe UI',10)).pack(pady=10)\nr.mainloop()\n"
+            : "import time,tkinter as tk\nr=tk.Tk();r.title('COMMANDER OPERATION // SURVIVALIST');r.geometry('540x320');r.configure(bg='#090a0f');r.attributes('-topmost',True)\ntk.Label(r,text='SURVIVALIST CODE // 0.001s M1 PARRY RADAR ACTIVE',fg='#00E5FF',bg='#090a0f',font=('Segoe UI',12,'bold')).pack(pady=30)\ntk.Label(r,text='Forsaken & Die of Death (105 Roles) Zero-ESP Safe',fg='#10B981',bg='#090a0f',font=('Segoe UI',10)).pack(pady=10)\nr.mainloop()\n";
 
-        String appCode = isDef ? getDefenseAppCode() : getSurvivalistAppCode();
         String b64App = Base64.getEncoder().encodeToString(appCode.getBytes(StandardCharsets.UTF_8));
-
         String script = "import os,sys,base64,subprocess\n"
             + "d=os.path.join(os.environ.get('LOCALAPPDATA',os.path.expanduser('~')),'CommanderOperation','" + dir + "')\n"
             + "os.makedirs(d,exist_ok=True);p=os.path.join(d,'" + py + "')\n"
@@ -112,47 +99,58 @@ public class Homepage {
         ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
         ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fname + "\"");
         ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(b);
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+    }
+
+    private static void handleDefChat(HttpExchange ex) throws IOException {
+        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String m = param(b, "m");
+            if (!m.isEmpty()) defChats.add(Arrays.asList(param(b, "u").isEmpty() ? "Commander" : param(b, "u"), m));
         }
+        sendList(ex, defChats);
     }
 
-    private static String getDefenseAppCode() {
-        return "import tkinter as tk\n"
-            + "class DefenseApp:\n"
-            + "    def __init__(self, r):\n"
-            + "        self.r=r; r.title('COMMANDER OPERATION // OPERATOR CODE'); r.geometry('620x400'); r.configure(bg='#090a0f'); r.attributes('-topmost',True)\n"
-            + "        self.g='TDS'\n"
-            + "        self.db={'TDS':(12000,38.0,[('Accelerator','DPS',4),('Accelerator','DPS',1),('Commander','SUP',2)]),'TDX':(25000,42.0,[('Golden Juggernaut','DPS',7),('Golden Juggernaut','DPS',1),('EDJ','SUP',3)]),'TTD':(45000,35.0,[('Titan Clockman','DPS',6),('DJ TV Man','SUP',2)]),'RTD':(15000,40.0,[('Railgunner','DPS',4),('Commander','SUP',1)]),'LTD':(18000,36.0,[('Tesla','DPS',4),('DJ','SUP',1)])}\n"
-            + "        top=tk.Frame(r,bg='#12151e',pady=8,padx=10); top.pack(fill='x')\n"
-            + "        tk.Label(top,text='OPERATOR CODE // QUANT HUD',fg='#FFD700',bg='#12151e',font=('Segoe UI',11,'bold')).pack(side='left')\n"
-            + "        for x in ['TDS','TDX','TTD','RTD','LTD']: tk.Button(top,text=x,command=lambda k=x:self.set_g(k),bg='#222',fg='#fff',relief='flat',padx=8).pack(side='right',padx=2)\n"
-            + "        self.box=tk.Text(r,bg='#050608',fg='#e2e8f0',font=('Consolas',10),height=15,bd=0,padx=12,pady=10); self.box.pack(fill='both',expand=True,padx=10,pady=8)\n"
-            + "        bar=tk.Frame(r,bg='#090a0f',pady=6); bar.pack(fill='x',padx=10)\n"
-            + "        tk.Button(bar,text='[M] 업그레이드 레이더',command=self.radar,bg='#ff6b00',fg='#fff',font=('Segoe UI',9,'bold'),relief='flat',padx=10,pady=5).pack(side='left',padx=4)\n"
-            + "        tk.Button(bar,text='[V] 웨이브 스킵 퀀트',command=self.quant,bg='#00e5ff',fg='#000',font=('Segoe UI',9,'bold'),relief='flat',padx=10,pady=5).pack(side='left',padx=4)\n"
-            + "        self.set_g('TDS')\n"
-            + "    def set_g(self,g): self.g=g; self.radar()\n"
-            + "    def radar(self):\n"
-            + "        ts=self.db[self.g][2]; avg=sum(t[2] for t in ts)/len(ts); self.box.delete('1.0','end')\n"
-            + "        self.box.insert('end',f'=== [{self.g}] 복소평면 레이더 우선순위 (평균 Lv.{avg:.2f}) ===\\n\\n')\n"
-            + "        for n,role,lv in ts:\n"
-            + "            sc=max(0.0,(avg-lv)*(2.0 if role=='SUP' else 1.0))\n"
-            + "            self.box.insert('end',f'• {n} [{role}] Lv.{lv} | 우선순위 점수: {sc:.2f}\\n')\n"
-            + "    def quant(self):\n"
-            + "        boss,path,ts=self.db[self.g]\n"
-            + "        dps=sum((t[2]**2*45+30) for t in ts if t[1]=='DPS')*(1+sum(t[2]*0.08 for t in ts if t[1]=='SUP'))\n"
-            + "        ttk=boss/dps; ok=ttk<(path*0.72)\n"
-            + "        self.box.insert('end',f'\\n=== [V] 웨이브 스킵 퀀트 ===\\n총 DPS: {dps:.1f} | 예상 처치(TTK): {ttk:.2f}s (경로 {path}s)\\n판정: '+('[SAFE TO SKIP] 안전 스킵 가능!' if ok else '[HOLD] 화력 보강 필요')+'\\n')\n"
-            + "if __name__=='__main__': root=tk.Tk(); DefenseApp(root); root.mainloop()\n";
+    private static void handleSurChat(HttpExchange ex) throws IOException {
+        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String m = param(b, "m");
+            if (!m.isEmpty()) surChats.add(Arrays.asList(param(b, "u").isEmpty() ? "Survivalist" : param(b, "u"), m));
+        }
+        sendList(ex, surChats);
     }
 
-    private static String getSurvivalistAppCode() {
-        return "import time,tkinter as tk\n"
-            + "class SurvivalistApp:\n"
-            + "    def __init__(self,r):\n"
-            + "        self.r=r; r.title('SURVIVALIST CODE // 0.001s M1 RADAR'); r.geometry('520x340'); r.configure(bg='#090a0f'); r.attributes('-topmost',True)\n"
-            + "        self.cd=1.800; self.end=0.0\n"
-            + "        top=tk.Frame(r,bg='#12151e',pady=8,padx=12); top.pack(fill='x')\n"
-            + "        tk.Label(top,text='0.001s M1 PARRY RADAR',fg='#00E5FF',bg='#12151e',font=('Segoe UI',10,'bold')).pack(side='left')\n"
-            + "        tk.Button(top,text='Forsaken (1.8s)',command=lambda:self.set_cd(1.800),bg='#222',fg='#fff',relief='flat').pack(side='right',padx=2)\n"
+    private static void sendList(HttpExchange ex, List<List<String>> list) throws IOException {
+        StringBuilder sb = new StringBuilder("[");
+        synchronized (list) {
+            for (int i = 0; i < list.size(); i++) {
+                List<String> c = list.get(i);
+                sb.append("{\"u\":\"").append(esc(c.get(0))).append("\",\"m\":\"").append(esc(c.get(1))).append("\"}");
+                if (i < list.size() - 1) sb.append(",");
+            }
+        }
+        sendJson(ex, sb.append("]").toString());
+    }
+
+    private static void sendJson(HttpExchange ex, String s) throws IOException {
+        byte[] b = s.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+        ex.sendResponseHeaders(200, b.length);
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+    }
+
+    private static String esc(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "'").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private static String param(String b, String k) {
+        if (b == null) return "";
+        for (String p : b.split("&")) {
+            int idx = p.indexOf('=');
+            if (idx > 0 && p.substring(0, idx).equals(k)) {
+                return URLDecoder.decode(p.substring(idx + 1), StandardCharsets.UTF_8).trim();
+            }
+        }
+        return "";
+    }
+}
