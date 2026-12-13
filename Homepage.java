@@ -15,19 +15,19 @@ public class Homepage {
     private static String notice = "LIVE: Commander Operation v0.4.0 — Real-Time Tactical Quant Portal";
     private static String featuredGame = "TDS";
 
-    private static final List<String[]> defChats = Collections.synchronizedList(new ArrayList<>());
-    private static final List<String[]> surChats = Collections.synchronizedList(new ArrayList<>());
+    private static final List<List<String>> defChats = Collections.synchronizedList(new ArrayList<>());
+    private static final List<List<String>> surChats = Collections.synchronizedList(new ArrayList<>());
 
     public static void main(String[] args) throws Exception {
-        defChats.add(new String[]{"PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."});
-        surChats.add(new String[]{"Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block)로 패링하세요."});
+        defChats.add(Arrays.asList("PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."));
+        surChats.add(Arrays.asList("Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block)로 패링하세요."));
 
         ScheduledExecutorService sch = Executors.newSingleThreadScheduledExecutor();
-        final LocalDate[] lastDay = {LocalDate.now(ZoneId.of("Asia/Seoul"))};
+        final List<LocalDate> lastDay = Arrays.asList(LocalDate.now(ZoneId.of("Asia/Seoul")));
         sch.scheduleAtFixedRate(() -> {
             LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-            if (!today.equals(lastDay[0])) {
-                lastDay[0] = today;
+            if (!today.equals(lastDay.get(0))) {
+                lastDay.set(0, today);
                 resetChats();
             }
         }, 0, 30, TimeUnit.SECONDS);
@@ -50,13 +50,13 @@ public class Homepage {
     private static void resetChats() {
         defChats.clear();
         surChats.clear();
-        defChats.add(new String[]{"SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 대화 기록이 초기화되었습니다."});
-        surChats.add(new String[]{"SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 서바이브리스트 대화 기록이 초기화되었습니다."});
+        defChats.add(Arrays.asList("SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 대화 기록이 초기화되었습니다."));
+        surChats.add(Arrays.asList("SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 서바이브리스트 대화 기록이 초기화되었습니다."));
     }
 
     private static void serveHtml(HttpExchange ex) throws IOException {
         Path p = Paths.get("index.html");
-        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index.html 파일을 같은 폴더에 넣어주세요.</h1>".getBytes(StandardCharsets.UTF_8);
+        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index.html missing</h1>".getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(200, b.length);
         try (OutputStream os = ex.getResponseBody()) {
@@ -83,8 +83,8 @@ public class Homepage {
         if ("notice".equals(act) && !param(body, "n").isEmpty()) {
             notice = param(body, "n");
         } else if ("roll".equals(act)) {
-            String[] g = {"TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH"};
-            featuredGame = g[new Random().nextInt(g.length)];
+            List<String> g = Arrays.asList("TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH");
+            featuredGame = g.get(new Random().nextInt(g.size()));
         } else if ("reset_chat".equals(act)) {
             resetChats();
         }
@@ -98,12 +98,12 @@ public class Homepage {
         String py = isDef ? "operator_app.py" : "survivalist_app.py";
 
         String appCode = isDef ? getDefenseAppCode() : getSurvivalistAppCode();
-        String escapedAppCode = appCode.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+        String b64App = Base64.getEncoder().encodeToString(appCode.getBytes(StandardCharsets.UTF_8));
 
-        String script = "import os,sys,subprocess\n"
+        String script = "import os,sys,base64,subprocess\n"
             + "d=os.path.join(os.environ.get('LOCALAPPDATA',os.path.expanduser('~')),'CommanderOperation','" + dir + "')\n"
             + "os.makedirs(d,exist_ok=True);p=os.path.join(d,'" + py + "')\n"
-            + "open(p,'w',encoding='utf-8').write(\"" + escapedAppCode + "\")\n"
+            + "open(p,'wb').write(base64.b64decode('" + b64App + "'))\n"
             + "dk=os.path.join(os.path.expanduser('~'),'Desktop')\n"
             + "if os.path.exists(dk): open(os.path.join(dk,'" + bat + "'),'w',encoding='utf-8').write('@echo off\\nstart \"\" \"'+sys.executable+'\" \"'+p+'\"\\n')\n"
             + "subprocess.Popen([sys.executable,p])\n";
