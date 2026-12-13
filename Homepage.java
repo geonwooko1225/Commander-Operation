@@ -8,7 +8,7 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class Homepage2 {
+public class Homepage {
     private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
     private static final String AZ_SECRET_PASS = "oxfordstareliet001";
 
@@ -25,7 +25,6 @@ public class Homepage2 {
         survivalChats.add(new String[]{"Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block) 누르면 100% 패링됩니다."});
         survivalChats.add(new String[]{"DoD_Runner [AC]", "Die of Death에서 Revolver + Caretaker 조합 시 Loveshot(80HP)으로 자동 전환됩니다."});
 
-        // 매일 KST 00:00 자정 채팅 자동 초기화
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         final LocalDate[] lastResetDate = {LocalDate.now(ZoneId.of("Asia/Seoul"))};
         scheduler.scheduleAtFixedRate(() -> {
@@ -37,20 +36,18 @@ public class Homepage2 {
         }, 0, 30, TimeUnit.SECONDS);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
-        server.createContext("/", Homepage2::serveIndex2Html);
-        server.createContext("/api/chat", Homepage2::handleDefendChat);
-        server.createContext("/api/hs/chat", Homepage2::handleSurvivalChat);
-        server.createContext("/api/az/auth", Homepage2::handleAzAuth);
-        server.createContext("/api/az/action", Homepage2::handleAzAction);
-        server.createContext("/api/status", Homepage2::handleStatus);
-
-        // 로블록스 플레이어 스타일 원클릭 자동 설치 + 바탕화면 아이콘 + 풀버전 오퍼레이터 즉시 실행
+        server.createContext("/", Homepage::serveHtmlPage);
+        server.createContext("/api/chat", Homepage::handleDefendChat);
+        server.createContext("/api/hs/chat", Homepage::handleSurvivalChat);
+        server.createContext("/api/az/auth", Homepage::handleAzAuth);
+        server.createContext("/api/az/action", Homepage::handleAzAction);
+        server.createContext("/api/status", Homepage::handleStatus);
         server.createContext("/api/install/defend", e -> serveOneClickInstaller(e, "DEFEND"));
         server.createContext("/api/install/survivalist", e -> serveOneClickInstaller(e, "SURVIVALIST"));
 
         server.setExecutor(Executors.newCachedThreadPool());
         server.start();
-        System.out.println("COMMANDER OPERATION (Homepage2) ONLINE -> http://localhost:" + PORT);
+        System.out.println("COMMANDER OPERATION ONLINE -> http://localhost:" + PORT);
     }
 
     private static void resetAllChats() {
@@ -60,15 +57,17 @@ public class Homepage2 {
         survivalChats.add(new String[]{"SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 서바이브리스트 대화 기록이 초기화되었습니다."});
     }
 
-    private static void serveIndex2Html(HttpExchange ex) throws IOException {
+    private static void serveHtmlPage(HttpExchange ex) throws IOException {
         Path p = Paths.get("index2.html");
         if (!Files.exists(p)) {
             p = Paths.get("index.html");
         }
-        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index2.html 파일을 같은 폴더에 넣어주세요.</h1>".getBytes(StandardCharsets.UTF_8);
+        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>HTML 파일을 같은 폴더에 넣어주세요.</h1>".getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(b);
+        }
     }
 
     private static void handleAzAuth(HttpExchange ex) throws IOException {
@@ -100,7 +99,9 @@ public class Homepage2 {
         String act = param(body, "act");
         if ("notice".equals(act)) {
             String n = param(body, "n");
-            if (!n.isEmpty()) systemNotice = n;
+            if (!n.isEmpty()) {
+                systemNotice = n;
+            }
         } else if ("roll".equals(act)) {
             String[] g = {"TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH"};
             hcdcFeaturedGame = g[new Random().nextInt(g.length)];
@@ -121,7 +122,6 @@ public class Homepage2 {
         String shortcutName = isDefend ? "Commander Operator (Defense).bat" : "Commander Survivalist (Hide & Seek).bat";
         String targetPy = isDefend ? "operator_app.py" : "survivalist_app.py";
 
-        // 실제 작동하는 풀버전 전술 앱 코드 내장
         String embeddedAppCode = isDefend ? getFullDefenseAppCode() : getFullSurvivalistAppCode();
 
         String installerPy =
@@ -151,10 +151,11 @@ public class Homepage2 {
         ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
         ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
         ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(bytes);
+        }
     }
 
-    // 풀버전 디펜스 오퍼레이터 (5대 게임 전환 + [M] 복소평면 레이더 + [V] 웨이브 스킵 퀀트 계산)
     private static String getFullDefenseAppCode() {
         return
             "import math, cmath, tkinter as tk\n" +
@@ -175,3 +176,4 @@ public class Homepage2 {
             "        }\n" +
             "        top = tk.Frame(root, bg='#14161b', pady=8, padx=10)\n" +
             "        top.pack(fill='x')\n" +
+            "        tk.Label(top, text='OPERATOR CODE // QUANT HUD', fg='#FFD700', bg='#14161b', font=('Segoe UI', 11, 'bold')).pack(side='left')\n" +
