@@ -7,165 +7,315 @@
   <style>
     :root { --bg:#06080b; --panel:#0d1117; --border:#1f2937; --amber:#ff8c00; --cyan:#00e5ff; --green:#10b981; --red:#ef4444; --text:#e5e7eb; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { background:var(--bg); color:var(--text); font-family:'Consolas','Segoe UI',sans-serif; line-height:1.5; }
-    .ticker { background:#000; border-bottom:1px solid var(--amber); padding:10px 24px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
-    .badge-live { background:rgba(16,185,129,0.15); color:var(--green); border:1px solid var(--green); padding:2px 8px; border-radius:4px; font-weight:bold; }
-    .container { max-width:1220px; margin:28px auto; padding:0 20px; }
-    .hero { background:linear-gradient(135deg, #0d1117 0%, #131a24 100%); border:1px solid var(--border); border-left:4px solid var(--amber); border-radius:8px; padding:26px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
-    .hero h1 { font-size:26px; color:#fff; letter-spacing:1px; }
-    .hero h1 span { color:var(--amber); }
-    .grid-3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; margin-bottom:24px; }
-    @media(max-width:900px){ .grid-3 { grid-template-columns:1fr; } }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; }
-    .card:hover { border-color:var(--cyan); }
-    .card-tag { font-size:11px; font-weight:bold; letter-spacing:1px; margin-bottom:8px; }
-    .card h3 { font-size:18px; color:#fff; margin-bottom:10px; }
-    .card p { font-size:13px; color:#9ca3af; margin-bottom:18px; }
-    .btn { width:100%; padding:12px; border:none; border-radius:6px; font-weight:bold; font-size:13px; cursor:pointer; font-family:inherit; }
-    .btn-green { background:var(--green); color:#000; }
-    .btn-cyan { background:var(--cyan); color:#000; }
-    .btn-red { background:var(--red); color:#fff; }
-    .chat-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:24px; }
-    @media(max-width:768px){ .chat-grid { grid-template-columns:1fr; } }
-    .chat-box { background:#06080b; border:1px solid var(--border); border-radius:6px; height:210px; overflow-y:auto; padding:12px; margin:12px 0; font-size:13px; }
-    .chat-msg { margin-bottom:8px; border-bottom:1px solid #111827; padding-bottom:6px; }
-    .input-row { display:flex; gap:8px; }
-    input, select { background:#06080b; border:1px solid var(--border); color:#fff; padding:10px; border-radius:6px; font-family:inherit; font-size:13px; }
-    input { flex:1; }
-    .footer { border-top:1px solid var(--border); padding:18px 24px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#6b7280; margin-top:30px; }
-    .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); justify-content:center; align-items:center; z-index:999; }
-    .modal-body { background:var(--panel); border:1px solid var(--amber); border-radius:8px; padding:24px; width:90%; max-width:520px; }
+    body { background:var(--bg); color:var(--text); font-family:'Consolas','Segoe UI',sans-serif; overflow-x:hidden; }
+
+    /* 상단 고정 UI */
+    .top-nav { position:fixed; top:0; left:0; width:100%; height:64px; background:rgba(6,8,11,0.95); border-bottom:1px solid var(--amber); display:flex; justify-content:space-between; align-items:center; padding:0 28px; z-index:2000; backdrop-filter:blur(8px); }
+    .logo { font-size:20px; font-weight:bold; color:#fff; letter-spacing:1.5px; cursor:pointer; }
+    .logo span { color:var(--amber); }
+    .nav-actions { display:flex; gap:10px; align-items:center; }
+    .nav-btn { background:#111827; border:1px solid #374151; color:#e5e7eb; padding:7px 14px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; font-family:inherit; }
+    .nav-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+    .nav-btn-admin { border-color:var(--amber); color:var(--amber); }
+
+    /* 가로 슬라이딩 마스터 컨테이너 (4단계 슬라이드: 0=메인스크롤, 1=요금제, 2=결제창, 3=체결완료) */
+    #funnelViewport { width:100vw; overflow:hidden; }
+    #funnelTrack { display:flex; width:400vw; transition:transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .funnel-slide { width:100vw; min-height:100vh; flex-shrink:0; }
+
+    /* 슬라이드 0: 세로 스크롤 랜딩 */
+    .hero-sec { position:relative; width:100%; height:100vh; overflow:hidden; display:flex; justify-content:center; align-items:center; }
+    .video-bg { position:absolute; top:50%; left:50%; width:120vw; height:120vh; transform:translate(-50%, -50%); pointer-events:none; z-index:1; }
+    .video-bg iframe { width:100%; height:100%; }
+    .hero-overlay { position:relative; z-index:10; width:100%; height:100%; background:radial-gradient(circle, rgba(6,8,11,0.5) 0%, rgba(6,8,11,0.92) 100%); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; }
+    .hero-overlay h1 { font-size:44px; color:#fff; letter-spacing:2px; margin-bottom:14px; text-shadow:0 0 25px rgba(0,229,255,0.4); }
+    .hero-overlay h1 span { color:var(--amber); }
+    .cta-btn { background:var(--amber); color:#000; border:none; padding:16px 44px; font-size:17px; font-weight:bold; border-radius:8px; cursor:pointer; box-shadow:0 0 25px rgba(255,140,0,0.45); font-family:inherit; transition:0.2s; }
+    .cta-btn:hover { transform:scale(1.04); background:#ffa733; }
+
+    .scroll-sec { max-width:1050px; margin:0 auto; padding:90px 20px; }
+    .sec-title { font-size:26px; color:var(--amber); margin-bottom:16px; border-left:4px solid var(--amber); padding-left:14px; }
+    .intro-box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:28px; line-height:1.8; color:#d1d5db; font-size:15px; }
+
+    /* 프로그램 종류 가로 캐러셀 박스 */
+    .prog-wrapper { position:relative; background:var(--panel); border:1px solid var(--cyan); border-radius:12px; overflow:hidden; margin-top:20px; box-shadow:0 0 30px rgba(0,229,255,0.1); }
+    .prog-track { display:flex; width:300%; transition:transform 0.45s ease; }
+    .prog-item { width:33.3333%; padding:44px 70px; min-height:260px; display:flex; flex-direction:column; justify-content:center; }
+    .prog-item h3 { font-size:24px; margin-bottom:12px; }
+    .prog-item p { color:#9ca3af; font-size:14px; line-height:1.7; }
+    .arrow-btn { position:absolute; top:50%; transform:translateY(-50%); background:rgba(6,8,11,0.85); border:1px solid var(--cyan); color:var(--cyan); width:42px; height:42px; border-radius:50%; font-size:18px; font-weight:bold; cursor:pointer; z-index:20; }
+    .arrow-btn:hover { background:var(--cyan); color:#000; }
+    .arrow-left { left:14px; }
+    .arrow-right { right:14px; }
+
+    /* 슬라이드 1, 2, 3 공통 레이아웃 */
+    .sub-page { padding:104px 20px 60px; max-width:1100px; margin:0 auto; }
+    .plan-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:16px; margin-top:28px; }
+    .plan-pill { background:var(--panel); border:2px solid var(--border); border-radius:36px; padding:28px 20px; text-align:center; cursor:pointer; transition:0.25s; display:flex; flex-direction:column; justify-content:space-between; min-height:270px; }
+    .plan-pill:hover { border-color:var(--amber); transform:translateY(-5px); box-shadow:0 0 25px rgba(255,140,0,0.25); }
+    .plan-tier { font-size:20px; font-weight:bold; color:var(--cyan); margin-bottom:6px; }
+    .plan-price { font-size:24px; font-weight:bold; color:#fff; margin-bottom:14px; }
+    .plan-desc { font-size:12px; color:#9ca3af; line-height:1.6; }
+
+    /* 결제 수단 그리드 */
+    .pay-methods { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin:18px 0; }
+    .pay-opt { background:#06080b; border:1px solid var(--border); color:#fff; padding:14px; border-radius:8px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; }
+    .pay-opt.active { border-color:var(--green); background:rgba(16,185,129,0.15); color:var(--green); }
+    .pay-input { width:100%; background:#06080b; border:1px solid var(--border); color:#fff; padding:12px; border-radius:6px; margin-bottom:12px; font-family:inherit; }
+
+    /* 로그인 후 대시보드 & 모달 */
+    #dashboardView { display:none; padding:90px 20px 40px; max-width:1200px; margin:0 auto; }
+    .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); justify-content:center; align-items:center; z-index:3000; }
+    .modal-body { background:var(--panel); border:1px solid var(--amber); border-radius:8px; padding:24px; width:90%; max-width:440px; }
   </style>
 </head>
 <body>
-  <div class="ticker">
-    <div><span class="badge-live">ONLINE</span> &nbsp;<span id="noticeTxt">LOADING...</span></div>
-    <div>FEATURED TARGET: <b id="gameTxt" style="color:var(--amber);">...</b></div>
+  <!-- 상단 UI (항상 고정 유지) -->
+  <header class="top-nav">
+    <div class="logo" onclick="goSlide(0)">■ COMMANDER <span>OPERATION</span></div>
+    <div class="nav-actions">
+      <button class="nav-btn" onclick="toggleLang()" id="langBtn">🌐 KO / EN</button>
+      <button class="nav-btn nav-btn-admin" onclick="document.getElementById('azModal').style.display='flex'" id="adminBtn">🔑 어드민 인증</button>
+      <button class="nav-btn" id="logoutBtn" style="display:none; border-color:var(--red); color:var(--red);" onclick="logoutUser()">LOGOUT</button>
+    </div>
+  </header>
+
+  <!-- 로그아웃/가입 전 가로 슬라이딩 마스터 영역 -->
+  <div id="funnelViewport">
+    <div id="funnelTrack">
+
+      <!-- [SLIDE 0] 메인 세로 스크롤 화면 (표지 -> 사이트 소개 -> 프로그램 종류 -> 가입하기) -->
+      <div class="funnel-slide">
+        <!-- 1. 유튜브 배경 표지 -->
+        <section class="hero-sec">
+          <div class="video-bg">
+            <iframe width="560" height="315" src="https://youtube.com" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          </div>
+          <div class="hero-overlay">
+            <h1>Welcome to <span>Commander Operation</span></h1>
+            <p style="color:#d1d5db; max-width:620px; margin-bottom:28px;">Real-Time C++ & Python Tactical Intelligence Terminal // 100% ROBLOX ToS SAFE</p>
+            <button class="cta-btn" onclick="goSlide(1)" id="topJoinBtn">가입하기</button>
+          </div>
+        </section>
+
+        <!-- 2. 사이트 소개 -->
+        <section class="scroll-sec">
+          <h2 class="sec-title">01. 사이트 소개 (ABOUT COMMANDER OPERATION)</h2>
+          <div class="intro-box">
+            <b>COMMANDER OPERATION</b>은 디펜스(Defense), 비대칭 호러(Hide & Seek), 전략 호러(Strategy-Horror) 장르를 위한 실시간 전술 데이터 및 퀀트 연산 플랫폼입니다.<br>
+            메모리 변조 없는 순수 화면 스캔, 복소평면 좌표 변환, 오일러 공식(\(e^{i\omega t}\)) 음향 거리 계산 알고리즘을 통해 플레이어에게 최적의 판단 타이밍을 제공합니다.
+          </div>
+        </section>
+
+        <!-- 3. 프로그램 종류 (직사각형 1칸 내부 가로 슬라이딩) -->
+        <section class="scroll-sec" style="padding-top:10px;">
+          <h2 class="sec-title">02. 프로그램 종류 (TACTICAL MODULES)</h2>
+          <div class="prog-wrapper">
+            <button class="arrow-btn arrow-left" onclick="moveProg(-1)">&lt;</button>
+            <button class="arrow-btn arrow-right" onclick="moveProg(1)">&gt;</button>
+            <div class="prog-track" id="progTrack">
+              <div class="prog-item">
+                <div style="color:var(--green); font-size:12px; font-weight:bold; margin-bottom:6px;">MODULE 01 // DEFENSE QUANT</div>
+                <h3 style="color:var(--green);">Operation Code</h3>
+                <p>TDS, TDX, TTD, RTD, LTD 5종 디펜스 전용 HUD. 서포트(SUP 2.0x) 업그레이드 우선순위 레이더([M]), 실시간 DPS 및 72% 보스 웨이브 스킵 타이머([V])를 제공합니다.</p>
+              </div>
+              <div class="prog-item">
+                <div style="color:var(--cyan); font-size:12px; font-weight:bold; margin-bottom:6px;">MODULE 02 // ASYMMETRIC HORROR</div>
+                <h3 style="color:var(--cyan);">Hide & Seek Code</h3>
+                <p>Forsaken 및 Die of Death(105가지 능력 시너지) 공식 위키 실시간 동기화 데이터와 살인마 M1 쿨타임 0.250s 이하 진입 시 100% 가드 패링 타이밍 레이더를 제공합니다.</p>
+              </div>
+              <div class="prog-item">
+                <div style="color:var(--red); font-size:12px; font-weight:bold; margin-bottom:6px;">MODULE 03 // STRATEGY-HORROR</div>
+                <h3 style="color:var(--red);">Strategy Code</h3>
+                <p>DOORS 전 스테이지(호텔, 광산, 백도어, 아웃도어, 계단통, 아카이브) 및 Hotel Hell(150%) 뱃지 공략 DB, 유튜브 공략 자가 학습, C++ 오일러 공식 음향 거리/숨기 타이밍 알림을 제공합니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:center; margin-top:50px;">
+            <button class="cta-btn" onclick="goSlide(1)" id="bottomJoinBtn">가입하기</button>
+          </div>
+        </section>
+      </div>
+      <!-- [SLIDE 1] 멤버십/요금제 5개 타원형 직사각형 옵션 -->
+      <div class="funnel-slide">
+        <div class="sub-page">
+          <button class="nav-btn" onclick="goSlide(0)" style="margin-bottom:18px;">&lt; 뒤로가기</button>
+          <h2 class="sec-title">SELECT COMMANDER CLEARANCE TIER</h2>
+          <p style="color:#9ca3af; font-size:14px;">원하시는 등급의 타원형 카드를 선택하면 결제 단계로 슬라이딩됩니다.</p>
+
+          <div class="plan-grid">
+            <div class="plan-pill" onclick="selectPlan('ECON-F', '$0.00 (무료)')">
+              <div>
+                <div class="plan-tier" style="color:#9ca3af;">ECON-F</div>
+                <div class="plan-price">FREE</div>
+                <div class="plan-desc">무료 버전<br>Operation Code의 <b>[M] 단축키</b>(서포트 우선순위 레이더)만 제공</div>
+              </div>
+              <div style="color:var(--cyan); font-size:12px; font-weight:bold;">선택하기 &gt;</div>
+            </div>
+
+            <div class="plan-pill" onclick="selectPlan('CI', '$3.99')">
+              <div>
+                <div class="plan-tier" style="color:var(--green);">CI</div>
+                <div class="plan-price">$3.99</div>
+                <div class="plan-desc">Operation Code의 <b>DPS 및 웨이브 정보 스탯</b>까지 확장 제공</div>
+              </div>
+              <div style="color:var(--green); font-size:12px; font-weight:bold;">선택하기 &gt;</div>
+            </div>
+
+            <div class="plan-pill" onclick="selectPlan('AC', '$7.99')">
+              <div>
+                <div class="plan-tier" style="color:var(--cyan);">AC</div>
+                <div class="plan-price">$7.99</div>
+                <div class="plan-desc">Operation Code <b>전체 기능 풀 제공</b> + Hide & Seek Code <b>30% 기능</b> 제공</div>
+              </div>
+              <div style="color:var(--cyan); font-size:12px; font-weight:bold;">선택하기 &gt;</div>
+            </div>
+
+            <div class="plan-pill" style="border-color:var(--amber);" onclick="selectPlan('HC', '$13.99')">
+              <div>
+                <div class="plan-tier" style="color:var(--amber);">HC</div>
+                <div class="plan-price">$13.99</div>
+                <div class="plan-desc"><b>최고 등급 버전</b><br>Operation + Hide & Seek + Strategy Code 모든 능력 무제한 사용</div>
+              </div>
+              <div style="color:var(--amber); font-size:12px; font-weight:bold;">선택하기 &gt;</div>
+            </div>
+
+            <div class="plan-pill" style="border-color:var(--red);" onclick="selectPlan('COMMANDER-PRO', '$24.99')">
+              <div>
+                <div class="plan-tier" style="color:var(--red);">PRO / TEAM</div>
+                <div class="plan-price">$24.99</div>
+                <div class="plan-desc"><b>전용 클랜 & 멀티 기기 라이선스</b><br>모든 코드 풀 기능 + 전용 AI 공략 학습 서버 우선 접근</div>
+              </div>
+              <div style="color:var(--red); font-size:12px; font-weight:bold;">선택하기 &gt;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- [SLIDE 2] 실제 결제창 (6개 결제수단 + 카드/계좌번호 + CVC) -->
+      <div class="funnel-slide">
+        <div class="sub-page" style="max-width:560px;">
+          <button class="nav-btn" onclick="goSlide(1)" style="margin-bottom:18px;">&lt; 등급 다시 선택</button>
+          <div style="background:var(--panel); border:1px solid var(--cyan); border-radius:12px; padding:28px;">
+            <h2 style="color:var(--cyan); margin-bottom:6px;">PAYMENT GATEWAY</h2>
+            <p style="font-size:13px; color:#9ca3af; margin-bottom:16px;">선택한 등급: <b id="selectedPlanTxt" style="color:var(--amber);">HC ($13.99)</b></p>
+
+            <div style="font-size:12px; color:#d1d5db; font-weight:bold;">1. 결제 수단 선택</div>
+            <div class="pay-methods" id="payMethods">
+              <div class="pay-opt active" onclick="pickPay(this, '토스페이')">토스페이</div>
+              <div class="pay-opt" onclick="pickPay(this, 'MasterCard')">MasterCard</div>
+              <div class="pay-opt" onclick="pickPay(this, 'Visa')">Visa</div>
+              <div class="pay-opt" onclick="pickPay(this, 'JP Morgan')">JP Morgan</div>
+              <div class="pay-opt" onclick="pickPay(this, 'Samsung Pay')">Samsung Pay</div>
+              <div class="pay-opt" onclick="pickPay(this, 'Apple Pay')">Apple Pay</div>
+            </div>
+
+            <div style="font-size:12px; color:#d1d5db; font-weight:bold; margin-bottom:6px;">2. 카드번호 / 계좌번호</div>
+            <input class="pay-input" id="cardNumInp" placeholder="카드번호 16자리 또는 계좌번호 입력...">
+
+            <div style="font-size:12px; color:#d1d5db; font-weight:bold; margin-bottom:6px;">3. CVC / 보안코드</div>
+            <input class="pay-input" id="cvcInp" type="password" maxlength="4" placeholder="CVC 3자리 (무료 플랜은 000 입력)">
+
+            <button class="cta-btn" style="width:100%; margin-top:10px; background:var(--green);" onclick="submitPayment()">결제하기 (Pay)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- [SLIDE 3] 체결 완료 화면 -->
+      <div class="funnel-slide">
+        <div class="sub-page" style="max-width:540px; text-align:center; padding-top:150px;">
+          <div style="background:var(--panel); border:2px solid var(--green); border-radius:14px; padding:40px 28px; box-shadow:0 0 35px rgba(16,185,129,0.25);">
+            <div style="font-size:48px; color:var(--green); margin-bottom:12px;">✔</div>
+            <h1 style="color:#fff; font-size:30px; margin-bottom:12px;">체결되었습니다.</h1>
+            <p style="color:#9ca3af; font-size:14px; margin-bottom:24px;" id="receiptTxt">승인 완료 // 라이선스가 즉시 활성화되었습니다.</p>
+            <button class="cta-btn" style="width:100%; background:var(--cyan);" onclick="enterTerminal()">터미널 입장하기 (ENTER TERMINAL)</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
   </div>
 
-  <div class="container">
-    <div class="hero">
-      <div>
-        <h1>COMMANDER <span>OPERATION</span></h1>
-        <p style="color:#9ca3af; font-size:14px; margin-top:6px;">REAL-TIME C++ & PYTHON TACTICAL INTELLIGENCE // 100% ROBLOX ToS SAFE</p>
+  <!-- 로그인/체결 완료 후 메인 터미널 대시보드 -->
+  <main id="dashboardView">
+    <div style="background:#0d1117; border-left:4px solid var(--green); padding:12px 18px; border-radius:6px; display:flex; justify-content:space-between; margin-bottom:20px; font-size:13px;">
+      <div><b style="color:var(--green);">[ONLINE]</b> <span id="noticeTxt">COMMANDER OPERATION ACTIVE</span></div>
+      <div>ACTIVE TIER: <b id="activeTierBadge" style="color:var(--amber);">HC</b></div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px;">
+      <div style="background:var(--panel); border:1px solid var(--border); padding:22px; border-radius:8px;">
+        <h3 style="color:var(--green); margin-bottom:8px;">01. OPERATOR CODE</h3>
+        <p style="font-size:13px; color:#9ca3af; margin-bottom:16px;">디펜스 5종 실시간 서포트 우선순위 및 웨이브 퀀트 스킵 HUD</p>
+        <button class="cta-btn" style="width:100%; padding:12px; font-size:13px; background:var(--green);" onclick="location.href='/api/install/defend'">다운로드 (.PY)</button>
       </div>
-      <div style="text-align:right; font-size:12px; color:var(--cyan);">
-        <div>ALL 3 MODULES ACTIVE</div>
-        <div>DEFENSE · HIDE & SEEK · DOORS</div>
+      <div style="background:var(--panel); border:1px solid var(--border); padding:22px; border-radius:8px;">
+        <h3 style="color:var(--cyan); margin-bottom:8px;">02. HIDE & SEEK CODE</h3>
+        <p style="font-size:13px; color:#9ca3af; margin-bottom:16px;">Forsaken & Die of Death 105 시너지 및 M1 패링 타이머 HUD</p>
+        <button class="cta-btn" style="width:100%; padding:12px; font-size:13px; background:var(--cyan);" onclick="location.href='/api/install/survivalist'">다운로드 (.PY)</button>
+      </div>
+      <div style="background:var(--panel); border:1px solid var(--border); padding:22px; border-radius:8px;">
+        <h3 style="color:var(--red); margin-bottom:8px;">03. STRATEGY CODE</h3>
+        <p style="font-size:13px; color:#9ca3af; margin-bottom:16px;">DOORS 전 스테이지 · Hotel Hell(150%) & 오일러 음향 HUD</p>
+        <button class="cta-btn" style="width:100%; padding:12px; font-size:13px; background:var(--red); color:#fff;" onclick="location.href='/api/install/doors'">다운로드 (.PY)</button>
       </div>
     </div>
+  </main>
 
-    <div class="grid-3">
-      <div class="card">
-        <div>
-          <div class="card-tag" style="color:var(--green);">01 // DEFENSE QUANT</div>
-          <h3>OPERATOR CODE</h3>
-          <p>TDS, TDX, TTD, RTD, LTD 5종 디펜스 서포트(SUP 2.0x) 우선순위 레이더 및 72% 웨이브 스킵 연산기.</p>
-        </div>
-        <button class="btn btn-green" onclick="location.href='/api/install/defend'">[INSTALL] OPERATOR HUD (.PY)</button>
-      </div>
-
-      <div class="card" style="border-color:rgba(0,229,255,0.4);">
-        <div>
-          <div class="card-tag" style="color:var(--cyan);">02 // HIDE & SEEK (SURVIVAL)</div>
-          <h3>SURVIVALIST CODE</h3>
-          <p>Forsaken & Die of Death (105 시너지) 위키 실시간 동기화 및 0.250s M1 가드 패링 타이밍 레이더.</p>
-        </div>
-        <button class="btn btn-cyan" onclick="location.href='/api/install/survivalist'">[INSTALL] HIDE & SEEK HUD (.PY)</button>
-      </div>
-
-      <div class="card" style="border-color:rgba(239,68,68,0.4);">
-        <div>
-          <div class="card-tag" style="color:var(--red);">03 // STRATEGY-HORROR</div>
-          <h3>STRATEGY CODE (DOORS)</h3>
-          <p>호텔·광산·백도어·아웃도어·계단통·아카이브 DB, Hotel Hell(150%) 공략 및 C++ 오일러 음향 거리 추적기.</p>
-        </div>
-        <button class="btn btn-red" onclick="openDoorsModal()">[OPEN] 소개창 및 설치 동시 실행</button>
-      </div>
-    </div>
-
-    <div class="chat-grid">
-      <div class="card">
-        <h3 style="color:var(--green); font-size:15px;">DEFENSE TACTICAL CHANNEL</h3>
-        <div class="chat-box" id="defBox"></div>
-        <div class="input-row">
-          <select id="defCat"><option>T.w.P</option><option>전략 & 컨설팅</option></select>
-          <input id="defInp" placeholder="디펜스 전술 입력..." onkeypress="if(event.key==='Enter')sendDef()">
-          <button class="btn btn-green" style="width:auto; padding:0 16px;" onclick="sendDef()">전송</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="color:var(--cyan); font-size:15px;">HIDE & SEEK / DOORS CHANNEL</h3>
-        <div class="chat-box" id="surBox"></div>
-        <div class="input-row">
-          <input id="surInp" placeholder="하이드앤시크 / DOORS 정보 입력..." onkeypress="if(event.key==='Enter')sendSur()">
-          <button class="btn btn-cyan" style="width:auto; padding:0 16px;" onclick="sendSur()">전송</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="footer">
-    <div>■ COMMANDER OPERATION // QUANT & LORE INTELLIGENCE TERMINAL</div>
-    <button style="background:transparent; border:1px solid #374151; color:#9ca3af; padding:4px 10px; border-radius:4px; cursor:pointer;" onclick="document.getElementById('azModal').style.display='flex'">AZ TERMINAL</button>
-  </div>
-
-  <!-- DOORS 소개 및 자동 설치 동시 팝업 모달 -->
-  <div class="modal" id="doorsModal">
-    <div class="modal-body" style="border-color:var(--red);">
-      <h3 style="color:var(--red); margin-bottom:10px;">STRATEGY CODE // DOORS EDITION</h3>
-      <p style="color:var(--green); font-size:13px; font-weight:bold; margin-bottom:12px;">[자동 설치 파일(StrategyCode.py) 다운로드가 시작되었습니다!]</p>
-      <ul style="font-size:13px; color:#d1d5db; margin-left:18px; line-height:1.7; margin-bottom:16px;">
-        <li><b>전 스테이지 DB:</b> 호텔, 광산, 백도어, 아웃도어, 계단통, 아카이브</li>
-        <li><b>고난도 뱃지:</b> Hotel Hell (150%), Not Five Stars, A-1000</li>
-        <li><b>C++ 오일러 음향 엔진:</b> Rush/Ambush 소리 크기 기반 거리 및 숨기 타이밍 알림</li>
-        <li><b>Python 유튜브 학습:</b> 최신 공략 영상 검색 및 로컬 DB 자동 학습</li>
-      </ul>
-      <button class="btn btn-red" onclick="document.getElementById('doorsModal').style.display='none'">닫기</button>
-    </div>
-  </div>
-
-  <!-- AZ 관리자 모달 -->
+  <!-- 어드민 인증 모달 -->
   <div class="modal" id="azModal">
     <div class="modal-body">
-      <h3 style="color:var(--amber); margin-bottom:12px;">AZ ADMIN OVERRIDE</h3>
-      <input id="azPw" type="password" placeholder="ACCESS KEY 입력..." style="width:100%; margin-bottom:10px;">
-      <input id="azNotice" placeholder="새 공지사항 입력..." style="width:100%; margin-bottom:12px;">
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-cyan" onclick="azCmd('notice')">공지 변경</button>
-        <button class="btn btn-green" onclick="azCmd('roll')">추천게임 변경</button>
-        <button class="btn btn-red" onclick="azCmd('reset')">채팅 초기화</button>
-      </div>
-      <button class="btn" style="background:#374151; color:#fff; margin-top:10px;" onclick="document.getElementById('azModal').style.display='none'">닫기</button>
+      <h3 style="color:var(--amber); margin-bottom:12px;">ADMIN AUTHENTICATION</h3>
+      <input class="pay-input" id="azPw" type="password" placeholder="ACCESS KEY 입력...">
+      <button class="cta-btn" style="width:100%; padding:12px; font-size:14px;" onclick="adminLogin()">어드민 즉시 입장</button>
+      <button class="nav-btn" style="width:100%; margin-top:8px;" onclick="document.getElementById('azModal').style.display='none'">닫기</button>
     </div>
   </div>
 
   <script>
-    function openDoorsModal(){
-      document.getElementById('doorsModal').style.display='flex';
-      location.href='/api/install/doors';
+    let progIdx = 0;
+    let chosenPlan = 'HC';
+    let chosenPrice = '$13.99';
+    let chosenMethod = '토스페이';
+    let lang = 'KO';
+
+    function goSlide(idx) {
+      document.getElementById('funnelTrack').style.transform = `translateX(-${idx * 100}vw)`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    async function sync(){
-      try{
-        const s = await (await fetch('/api/status')).json();
-        document.getElementById('noticeTxt').innerText = s.notice;
-        document.getElementById('gameTxt').innerText = s.game;
-        const d = await (await fetch('/api/chat')).json();
-        document.getElementById('defBox').innerHTML = d.map(x => `<div class="chat-msg"><span style="color:var(--amber);">[${x.cat}]</span> <b style="color:var(--green);">${x.u}:</b> ${x.m}</div>`).join('');
-        const h = await (await fetch('/api/hs/chat')).json();
-        document.getElementById('surBox').innerHTML = h.map(x => `<div class="chat-msg"><b style="color:var(--cyan);">${x.u}:</b> ${x.m}</div>`).join('');
-      }catch(e){}
+
+    function moveProg(dir) {
+      progIdx = (progIdx + dir + 3) % 3;
+      document.getElementById('progTrack').style.transform = `translateX(-${progIdx * 33.3333}%)`;
     }
-    async function sendDef(){
-      const i = document.getElementById('defInp'), c = document.getElementById('defCat');
-      if(!i.value.trim()) return;
-      await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:c.value,u:'Commander',m:i.value})});
-      i.value=''; sync();
+
+    function selectPlan(tier, price) {
+      chosenPlan = tier;
+      chosenPrice = price;
+      document.getElementById('selectedPlanTxt').innerText = `${tier} (${price})`;
+      goSlide(2);
     }
-    async function sendSur(){
-      const i = document.getElementById('surInp');
-      if(!i.value.trim()) return;
-      await fetch('/api/hs/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:'Commander',m:i.value})});
-      i.value=''; sync();
+
+    function pickPay(el, method) {
+      chosenMethod = method;
+      document.querySelectorAll('.pay-opt').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function submitPayment() {
+      const card = document.getElementById('cardNumInp').value.trim();
+      const cvc = document.getElementById('cvcInp').value.trim();
+      if (chosenPlan !== 'ECON-F' && (!card || !cvc)) {
+        alert('카드/계좌번호와 CVC를 입력하세요.');
+        return;
+      }
+      document.getElementById('receiptTxt').innerText = `[${chosenPlan}] 등급 | 결제수단: ${chosenMethod} (${chosenPrice}) 승인 완료`;
+      goSlide(3);
+    }
+
+    function enterTerminal() {
+      localStorage.setItem('cmd_tier', chosenPlan);
+      document.getElementById('funnelViewport').style.display = 'none';
+      document.getElementById('dashboardView').style.display = 'block';
+      document.getElementById('logoutBtn').style.display = 'inline-block';
     }
