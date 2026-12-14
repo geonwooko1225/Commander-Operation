@@ -293,4 +293,60 @@
     })
     .then(function(res) { return res.json(); })
     .then(function(data) {
-    
+      if (data && (data.ok || data.auth === true || data.success)) {
+        adminPw = pw;
+        document.getElementById("authSection").style.display = "none";
+        document.getElementById("controlSection").style.display = "block";
+      } else {
+        alert("관리자 인증에 실패했습니다.");
+      }
+    })
+    .catch(function(err) {
+      console.error("Admin auth error:", err);
+      alert("관리자 인증 중 오류가 발생했습니다.");
+    });
+  }
+
+  function azAction(action) {
+    if (!adminPw) {
+      alert("먼저 관리자 인증이 필요합니다.");
+      return;
+    }
+
+    var body = "pw=" + encodeURIComponent(adminPw) + "&action=" + encodeURIComponent(action);
+    if (action === "notice") {
+      var notice = document.getElementById("newNoticeInput").value.trim();
+      if (!notice) return;
+      body += "&value=" + encodeURIComponent(notice);
+    }
+
+    fetch("/api/az/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+      body: body
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (!data || (!data.ok && data.auth !== true && !data.success)) {
+        alert("관리자 작업에 실패했습니다.");
+        return;
+      }
+      if (action === "notice") {
+        document.getElementById("newNoticeInput").value = "";
+      }
+      fetchStatus();
+      fetchChats();
+    })
+    .catch(function(err) {
+      console.error("Admin action error:", err);
+      alert("관리자 작업 중 오류가 발생했습니다.");
+    });
+  }
+
+  fetchStatus();
+  fetchChats();
+  setInterval(fetchStatus, 5000);
+  setInterval(fetchChats, 3000);
+</script>
+</body>
+</html>

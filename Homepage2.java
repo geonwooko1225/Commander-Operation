@@ -1,161 +1,94 @@
-import com.sun.net.httpserver.HttpServer;
-import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 
 public class Homepage2 {
-    private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
-    private static final String AZ_SECRET_PASS = "oxfordstareliet001";
+    static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+    static final String PASS = "oxfordstareliet001";
+    static String notice = "LIVE: Commander Operation v0.4.0";
+    static String game = "TDS";
+    static final List<List<String>> defChats = Collections.synchronizedList(new ArrayList<>());
+    static final List<List<String>> surChats = Collections.synchronizedList(new ArrayList<>());
+    static final String Q = String.valueOf((char) 34);
+    static final String DEF_B64 = "aW1wb3J0IG9zLCBzeXMsIHN1YnByb2Nlc3MKbG9jYWxfYXBwID0gb3MuZW52aXJvbi5nZXQoJ0xPQ0FMQVBQREFUQScsIG9zLnBhdGguZXhwYW5kdXNlcignficpKQppbnN0YWxsX2RpciA9IG9zLnBhdGguam9pbihsb2NhbF9hcHAsICdDb21tYW5kZXJPcGVyYXRpb24nLCAnQ29tbWFuZGVyT3BlcmF0b3InKQpvcy5tYWtlZGlycyhpbnN0YWxsX2RpciwgZXhpc3Rfb2s9VHJ1ZSkKYXBwX3BhdGggPSBvcy5wYXRoLmpvaW4oaW5zdGFsbF9kaXIsICdvcGVyYXRvcl9hcHAucHknKQpjb2RlID0gIiIiaW1wb3J0IHRraW50ZXIgYXMgdGsKciA9IHRrLlRrKCkKci50aXRsZSgnQ09NTUFOREVSIE9QRVJBVElPTiAvLyBPUEVSQVRPUiBDT0RFJykKci5nZW9tZXRyeSgnNTIweDI2MCcpCnIuY29uZmlndXJlKGJnPScjMGEwYjBkJykKci5hdHRyaWJ1dGVzKCctdG9wbW9zdCcsIFRydWUpCnRrLkxhYmVsKHIsIHRleHQ9J0NPTU1BTkRFUiBPUEVSQVRJT04gLy8gT1BFUkFUT1IgQ09ERSBBQ1RJVkUnLCBmZz0nI0ZGOEMwMCcsIGJnPScjMGEwYjBkJywgZm9udD0oJ1NlZ29lIFVJJywgMTIsICdib2xkJykpLnBhY2socGFkeT0zMCkKdGsuTGFiZWwocix0ZXh0PSdERVNFTlNFIFFVQU5UIFJBREFSIExPQURFRCcsIGZnPScjMDBFNUZGJywgYmc9JyMwYTBiMGQnLCBmb250PSgnU2Vnb2UgVUknLCAxMCkpLnBhY2socGFkeT0xMCkKci5tYWlubG9vcCgpCiIiIgp3aXRoIG9wZW4oYXBwX3BhdGgsICd3JywgZW5jb2Rpbmc9J3V0Zi04JykgYXMgZjoKICAgIGYud3JpdGUoY29kZSkKc3VicHJvY2Vzcy5Qb3Blbihbc3lzLmV4ZWN1dGFibGUsIGFwcF9wYXRoXSkK";
+    static final String SUR_B64 = "aW1wb3J0IG9zLCBzeXMsIHN1YnByb2Nlc3MKbG9jYWxfYXBwID0gb3MuZW52aXJvbi5nZXQoJ0xPQ0FMQVBQREFUQScsIG9zLnBhdGguZXhwYW5kdXNlcignficpKQppbnN0YWxsX2RpciA9IG9zLnBhdGguam9pbihsb2NhbF9hcHAsICdDb21tYW5kZXJPcGVyYXRpb24nLCAnQ29tbWFuZGVyU3Vydml2YWxpc3QnKQpvcy5tYWtlZGlycyhpbnN0YWxsX2RpciwgZXhpc3Rfb2s9VHJ1ZSkKYXBwX3BhdGggPSBvcy5wYXRoLmpvaW4oaW5zdGFsbF9kaXIsICdzdXJ2aXZhbGlzdF9hcHAucHknKQpjb2RlID0gIiIiaW1wb3J0IHRraW50ZXIgYXMgdGsKciA9IHRrLlRrKCkKci50aXRsZSgnQ09NTUFOREVSIE9QRVJBVElPTiAvLyBTVVJWSVZBTElTVCBDT0RFJykKci5nZW9tZXRyeSgnNTIweDI2MCcpCnIuY29uZmlndXJlKGJnPScjMGEwYjBkJykKci5hdHRyaWJ1dGVzKCctdG9wbW9zdCcsIFRydWUpCnRrLkxhYmVsKHIsIHRleHQ9J0NPTU1BTkRFUiBPUEVSQVRJT04gLy8gU1VSVklWQUxJU1QgQ09ERSBBQ1RJVkUnLCBmZz0nI0ZGOEMwMCcsIGJnPScjMGEwYjBkJywgZm9udD0oJ1NlZ29lIFVJJywgMTIsICdib2xkJykpLnBhY2socGFkeT0zMCkKdGsuTGFiZWwocix0ZXh0PSdTVVJWSVZBTElTVCBSQURBUiBMT0FERUQnLCBmZz0nIzAwRTVGRicsIGJnPScjMGEwYjBkJywgZm9udD0oJ1NlZ29lIFVJJywgMTApKS5wYWNrKHBhZHk9MTApCnIubWFpbmxvb3AoKQoiIiIKd2l0aCBvcGVuKGFwcF9wYXRoLCAndycsIGVuY29kaW5nPSd1dGYtOCcpIGFzIGY6CiAgICBmLndyaXRlKGNvZGUpCnN1YnByb2Nlc3MuUG9wZW4oW3N5cy5leGVjdXRhYmxlLCBhcHBfcGF0aF0pCg==";
 
-    private static String systemNotice = "LIVE: Commander Operation v0.4.0 — Real-Time C++ & Python Tactical Intelligence";
-    private static String hcdcFeaturedGame = "TDS";
+    public static void main(String... args) throws Exception {
+        reset();
+        HttpServer s = HttpServer.create(new InetSocketAddress(PORT), 0);
+        s.createContext("/", e -> send(e, "text/html", Files.exists(Paths.get("index2.html")) ? Files.readAllBytes(Paths.get("index2.html")) : "<h1>Put index2.html here</h1>".getBytes(StandardCharsets.UTF_8)));
+        s.createContext("/api/chat", e -> chat(e, defChats, true));
+        s.createContext("/api/hs/chat", e -> chat(e, surChats, false));
+        s.createContext("/api/status", e -> json(e, "{" + Q + "notice" + Q + ":" + Q + esc(notice) + Q + "," + Q + "game" + Q + ":" + Q + game + Q + "}"));
+        s.createContext("/api/az/auth", e -> json(e, "{" + Q + "ok" + Q + ":" + PASS.equals(param(body(e), "pw")) + "}"));
+        s.createContext("/api/az/action", Homepage2::azAction);
+        s.createContext("/api/install/defend", e -> install(e, "CommanderOperatorInstaller.py", DEF_B64));
+        s.createContext("/api/install/survivalist", e -> install(e, "CommanderSurvivalistInstaller.py", SUR_B64));
+        s.setExecutor(Executors.newCachedThreadPool());
+        s.start();
+        System.out.println("ONLINE -> http://localhost:" + PORT);
+    }
 
-    private static final List<String[]> defendChats = Collections.synchronizedList(new ArrayList<>());
-    private static final List<String[]> survivalChats = Collections.synchronizedList(new ArrayList<>());
+    static void reset() {
+        defChats.clear(); surChats.clear();
+        defChats.add(Arrays.asList("T.w.P", "PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."));
+        surChats.add(Arrays.asList("Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block) 누르면 100% 패링됩니다."));
+    }
 
-    public static void main(String[] args) throws Exception {
-        defendChats.add(new String[]{"T.w.P", "PODO_Advisor [HC]", "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."});
-        defendChats.add(new String[]{"전략 & 컨설팅", "Tactician_K [AC]", "[M] 복소평면 레이더로 서포트(SUP) 2.0x 가중치 타워부터 올리세요."});
-
-        survivalChats.add(new String[]{"Guest_Master [HC]", "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block) 누르면 100% 패링됩니다."});
-        survivalChats.add(new String[]{"DoD_Runner [AC]", "Die of Death에서 Revolver + Caretaker 조합 시 Loveshot(80HP)으로 자동 전환됩니다."});
-
-        // 매일 KST 00:00 자정 채팅 자동 초기화
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-        final LocalDate[] lastResetDate = {LocalDate.now(ZoneId.of("Asia/Seoul"))};
-        scheduler.scheduleAtFixedRate(() -> {
-            ZonedDateTime nowKst = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
-            if (!nowKst.toLocalDate().equals(lastResetDate[0])) {
-                lastResetDate[0] = nowKst.toLocalDate();
-                resetAllChats();
+    static void chat(HttpExchange e, List<List<String>> list, boolean hasCat) throws IOException {
+        if ("POST".equalsIgnoreCase(e.getRequestMethod())) {
+            String b = body(e), m = param(b, "m");
+            if (!m.isEmpty()) list.add(hasCat ? Arrays.asList(param(b, "cat"), param(b, "u"), m) : Arrays.asList(param(b, "u"), m));
+            json(e, "{" + Q + "ok" + Q + ":true}"); return;
+        }
+        StringBuilder sb = new StringBuilder("[");
+        synchronized (list) {
+            for (int i = 0; i < list.size(); i++) {
+                List<String> c = list.get(i);
+                if (i > 0) sb.append(",");
+                if (hasCat) sb.append("{" + Q + "cat" + Q + ":" + Q + esc(c.get(0)) + Q + "," + Q + "u" + Q + ":" + Q + esc(c.get(1)) + Q + "," + Q + "m" + Q + ":" + Q + esc(c.get(2)) + Q + "}");
+                else sb.append("{" + Q + "u" + Q + ":" + Q + esc(c.get(0)) + Q + "," + Q + "m" + Q + ":" + Q + esc(c.get(1)) + Q + "}");
             }
-        }, 0, 30, TimeUnit.SECONDS);
-
-        HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
-        server.createContext("/", Homepage2::serveIndex2Html);
-        server.createContext("/api/chat", Homepage2::handleDefendChat);
-        server.createContext("/api/hs/chat", Homepage2::handleSurvivalChat);
-        server.createContext("/api/az/auth", Homepage2::handleAzAuth);
-        server.createContext("/api/az/action", Homepage2::handleAzAction);
-        server.createContext("/api/status", Homepage2::handleStatus);
-
-        // 로블록스 플레이어 스타일 원클릭 자동 설치 + 바탕화면 생성 + 자동 실행 인스톨러
-        server.createContext("/api/install/defend", e -> serveOneClickInstaller(e, "DEFEND"));
-        server.createContext("/api/install/survivalist", e -> serveOneClickInstaller(e, "SURVIVALIST"));
-
-        server.setExecutor(Executors.newCachedThreadPool());
-        server.start();
-        System.out.println("COMMANDER OPERATION (Homepage2) ONLINE -> http://localhost:" + PORT);
-    }
-
-    private static void resetAllChats() {
-        defendChats.clear();
-        survivalChats.clear();
-        defendChats.add(new String[]{"SYSTEM", "SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 대화 기록이 초기화되었습니다."});
-        survivalChats.add(new String[]{"SYSTEM", "KST 00:00 자정(또는 관리자 명령)으로 서바이브리스트 대화 기록이 초기화되었습니다."});
-    }
-
-    private static void serveIndex2Html(HttpExchange ex) throws IOException {
-        Path p = Paths.get("index2.html");
-        byte[] b = Files.exists(p) ? Files.readAllBytes(p) : "<h1>index2.html 파일을 같은 폴더에 넣어주세요.</h1>".getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
-        ex.sendResponseHeaders(200, b.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
-    }
-
-    private static void handleAzAuth(HttpExchange ex) throws IOException {
-        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            sendJson(ex, "{\"ok\":false}");
-            return;
         }
-        String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        String pw = param(body, "pw");
-        if (AZ_SECRET_PASS.equals(pw)) {
-            sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(systemNotice) + "\",\"game\":\"" + hcdcFeaturedGame + "\"}");
-        } else {
-            sendJson(ex, "{\"ok\":false,\"error\":\"INVALID ACCESS KEY\"}");
+        json(e, sb.append("]").toString());
+    }
+
+    static void azAction(HttpExchange e) throws IOException {
+        String b = body(e);
+        if (!PASS.equals(param(b, "pw"))) { json(e, "{" + Q + "ok" + Q + ":false}"); return; }
+        String act = param(b, "act");
+        if ("notice".equals(act)) notice = param(b, "n");
+        else if ("roll".equals(act)) game = Arrays.asList("TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH").get(new Random().nextInt(7));
+        else if ("reset_chat".equals(act)) reset();
+        json(e, "{" + Q + "ok" + Q + ":true," + Q + "notice" + Q + ":" + Q + esc(notice) + Q + "," + Q + "game" + Q + ":" + Q + game + Q + "}");
+    }
+
+    static void install(HttpExchange e, String fn, String b64) throws IOException {
+        e.getResponseHeaders().set("Content-Disposition", "attachment; filename=" + Q + fn + Q);
+        send(e, "application/octet-stream", Base64.getDecoder().decode(b64));
+    }
+
+    static void json(HttpExchange e, String j) throws IOException { send(e, "application/json", j.getBytes(StandardCharsets.UTF_8)); }
+    static void send(HttpExchange e, String ct, byte... d) throws IOException {
+        e.getResponseHeaders().set("Content-Type", ct + "; charset=UTF-8");
+        e.sendResponseHeaders(200, d.length);
+        try (OutputStream os = e.getResponseBody()) { os.write(d); }
+    }
+    static String body(HttpExchange e) throws IOException {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        for (int c; (c = e.getRequestBody().read()) != -1;) o.write(c);
+        return o.toString("UTF-8");
+    }
+    static String param(String b, String k) {
+        for (String p : b.split("&")) {
+            List<String> kv = Arrays.asList(p.split("=", 2));
+            if (kv.size() == 2 && kv.get(0).equals(k)) try { return URLDecoder.decode(kv.get(1), "UTF-8"); } catch (Exception ignored) {}
         }
+        return "";
     }
-
-    private static void handleAzAction(HttpExchange ex) throws IOException {
-        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            sendJson(ex, "{\"ok\":false}");
-            return;
-        }
-        String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        String pw = param(body, "pw");
-        if (!AZ_SECRET_PASS.equals(pw)) {
-            sendJson(ex, "{\"ok\":false,\"error\":\"UNAUTHORIZED\"}");
-            return;
-        }
-
-        String act = param(body, "act");
-        if ("notice".equals(act)) {
-            String n = param(body, "n");
-            if (!n.isEmpty()) systemNotice = n;
-        } else if ("roll".equals(act)) {
-            String[] g = {"TDS", "TDX", "TTD", "RTD", "LTD", "FORSAKEN", "DIE OF DEATH"};
-            hcdcFeaturedGame = g[new Random().nextInt(g.length)];
-        } else if ("reset_chat".equals(act)) {
-            resetAllChats();
-        }
-        sendJson(ex, "{\"ok\":true,\"notice\":\"" + esc(systemNotice) + "\",\"game\":\"" + hcdcFeaturedGame + "\"}");
-    }
-
-    private static void handleStatus(HttpExchange ex) throws IOException {
-        sendJson(ex, "{\"notice\":\"" + esc(systemNotice) + "\",\"game\":\"" + hcdcFeaturedGame + "\"}");
-    }
-
-    private static void serveOneClickInstaller(HttpExchange ex, String moduleType) throws IOException {
-        boolean isDefend = "DEFEND".equals(moduleType);
-        String fileName = isDefend ? "CommanderOperatorInstaller.py" : "CommanderSurvivalistInstaller.py";
-        String appFolder = isDefend ? "CommanderOperator" : "CommanderSurvivalist";
-        String shortcutName = isDefend ? "Commander Operator (Defense).bat" : "Commander Survivalist (Hide & Seek).bat";
-        String targetPy = isDefend ? "operator_app.py" : "survivalist_app.py";
-
-        String embeddedAppCode = isDefend
-            ? "import tkinter as tk\nroot = tk.Tk()\nroot.title('COMMANDER OPERATION // OPERATOR CODE')\nroot.geometry('520x260')\nroot.configure(bg='#0a0b0d')\nroot.attributes('-topmost', True)\ntk.Label(root, text='COMMANDER OPERATION // OPERATOR CODE ACTIVE', fg='#FF8C00', bg='#0a0b0d', font=('Segoe UI', 12, 'bold')).pack(pady=30)\ntk.Label(root, text='5-Game Defense Quant Radar (TDS/TDX/TTD/RTD/LTD)\\n[M] Complex Plane Radar  |  [V] Wave Quant Skip', fg='#00E5FF', bg='#0a0b0d', font=('Segoe UI', 10)).pack(pady=10)\ntk.Label(root, text='100% ROBLOX ToS SAFE', fg='#10B981', bg='#0a0b0d', font=('Segoe UI', 10, 'bold')).pack(pady=15)\nroot.mainloop()\n"
-            : "import time, tkinter as tk\nroot = tk.Tk()\nroot.title('COMMANDER OPERATION // SURVIVALIST CODE')\nroot.geometry('520x260')\nroot.configure(bg='#0a0b0d')\nroot.attributes('-topmost', True)\ntk.Label(root, text='COMMANDER OPERATION // SURVIVALIST CODE ACTIVE', fg='#FF8C00', bg='#0a0b0d', font=('Segoe UI', 12, 'bold')).pack(pady=30)\ntk.Label(root, text='Forsaken & Die of Death (105 Roles) Auto-Lobby Scanner\\n0.001s M1 Parry Neon Radar Ready', fg='#00E5FF', bg='#0a0b0d', font=('Segoe UI', 10)).pack(pady=10)\ntk.Label(root, text='ZERO ESP - 100% ROBLOX ToS SAFE', fg='#10B981', bg='#0a0b0d', font=('Segoe UI', 10, 'bold')).pack(pady=15)\nroot.mainloop()\n";
-
-        String installerPy =
-            "import os, sys, subprocess\n" +
-            "print('==========================================================')\n" +
-            "print('  COMMANDER OPERATION // AUTO-INSTALLER (ROBLOX STYLE)')\n" +
-            "print('==========================================================')\n" +
-            "local_app = os.environ.get('LOCALAPPDATA', os.path.expanduser('~'))\n" +
-            "install_dir = os.path.join(local_app, 'CommanderOperation', '" + appFolder + "')\n" +
-            "os.makedirs(install_dir, exist_ok=True)\n" +
-            "app_path = os.path.join(install_dir, '" + targetPy + "')\n" +
-            "with open(app_path, 'w', encoding='utf-8') as f:\n" +
-            "    f.write(" + toPythonStringLiteral(embeddedAppCode) + ")\n" +
-            "print('[1/3] 프로그램 설치 완료:', app_path)\n" +
-            "subprocess.call([sys.executable, '-m', 'pip', 'install', 'pynput', 'pyttsx3'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
-            "print('[2/3] 필수 전술 엔진 라이브러리 구성 완료')\n" +
-            "desktop = os.path.join(os.path.expanduser('~'), 'Desktop')\n" +
-            "if os.path.exists(desktop):\n" +
-            "    shortcut_path = os.path.join(desktop, '" + shortcutName + "')\n" +
-            "    with open(shortcut_path, 'w', encoding='utf-8') as sf:\n" +
-            "        sf.write('@echo off\\nstart \"\" \"' + sys.executable + '\" \"' + app_path + '\"\\n')\n" +
-            "    print('[3/3] 바탕화면 실행 아이콘 생성 완료:', shortcut_path)\n" +
-            "print('프로그램을 즉시 실행합니다...')\n" +
-            "subprocess.Popen([sys.executable, app_path])\n";
-
-        byte[] bytes = installerPy.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
-        ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
-        ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
-    }
-
-    private static String toPythonStringLiteral(String raw) {
-        return "\"" + raw.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
-    }
-
-    private static void handleDefendChat(HttpExchange ex) throws IOException {
-        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-            String b = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    static String esc(String s) { return s == null ? "" : s.replace(String.valueOf((char) 92), "").replace(Q, "'").replace("\n", " "); }
+}

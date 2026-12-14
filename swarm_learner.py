@@ -2,18 +2,21 @@ import os
 import json
 import time
 import random
+import importlib
 from concurrent.futures import ThreadPoolExecutor
 
 try:
-    import yt_dlp
+    yt_dlp = importlib.import_module("yt_dlp")
     HAS_YTDLP = True
 except ImportError:
+    yt_dlp = None
     HAS_YTDLP = False
 
 try:
-    from youtube_transcript_api import YouTubeTranscriptApi
+    YouTubeTranscriptApi = importlib.import_module("youtube_transcript_api").YouTubeTranscriptApi
     HAS_TRANSCRIPT = True
 except ImportError:
+    YouTubeTranscriptApi = None
     HAS_TRANSCRIPT = False
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
