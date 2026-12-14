@@ -1,157 +1,172 @@
 import os
-from flask import Flask, request, jsonify, Response # pyright: ignore[reportMissingImports]
+from flask import Flask, request, jsonify, Response
 
 app = Flask(__name__)
 
-notice = "LIVE: Commander Operation v0.5.0 — Quant & DOORS Strategy Code"
+AZ_PASS = "oxfordstareliet001"
+notice = "LIVE: COMMANDER OPERATION v0.5.0 — QUANT & STRATEGY TACTICAL INTELLIGENCE"
 featured_game = "DOORS (HOTEL HELL 150%)"
 
 def_chats = [
-    {"u": "PODO_Advisor [HC]", "m": "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."}
+    {"cat": "T.w.P", "u": "PODO_Advisor [HC]", "m": "TDS/TDX 보스 웨이브는 [V] 퀀트 스킵 타이머(72% 미만)가 핵심입니다."},
+    {"cat": "전략 & 컨설팅", "u": "Tactician_K [AC]", "m": "[M] 복소평면 레이더로 서포트(SUP) 2.0x 가중치 타워부터 올리세요."}
 ]
 sur_chats = [
-    {"u": "Guest_Master [HC]", "m": "[DOORS Hotel Hell] 시퀀스(N+1) 트래킹으로 듀프 차단 및 100층 우측 선반 우선 탐색."}
+    {"u": "Guest_Master [HC]", "m": "[DOORS Hotel Hell] 시퀀스(N+1) 트래킹으로 듀프 차단 및 100층 우측 선반 우선 탐색."},
+    {"u": "DoD_Runner [AC]", "m": "Jason 평타(1.800s) 0.250s 이하 진입 시 가드(Block) 누르면 100% 패링됩니다."}
 ]
 
 MAIN_HTML = """<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Commander Operation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COMMANDER OPERATION // TACTICAL TERMINAL</title>
   <style>
-    body{background:#090a0f;color:#fff;font-family:'Segoe UI',sans-serif;max-width:850px;margin:30px auto;padding:20px;}
-    .box{background:#131620;border:1px solid #2a3042;border-radius:12px;padding:20px;margin-bottom:20px;}
-    h1{color:#00E5FF;margin-top:0;} h3{color:#FFD700;margin-top:0;}
-    button{padding:12px 20px;border:none;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;margin-right:10px;margin-bottom:10px;}
-    .btn-def{background:#10B981;color:#000;} .btn-sur{background:#EF4444;color:#fff;} .btn-send{background:#00E5FF;color:#000;padding:10px 18px;}
-    .chat{background:#090a0f;border:1px solid #222;padding:12px;border-radius:8px;height:160px;overflow-y:auto;margin:10px 0;line-height:1.6;}
-    input{padding:10px;width:70%;border-radius:6px;border:1px solid #333;background:#090a0f;color:#fff;}
+    :root { --bg:#06080b; --panel:#0d1117; --border:#1f2937; --amber:#ff8c00; --cyan:#00e5ff; --green:#10b981; --red:#ef4444; --text:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Consolas','Segoe UI',sans-serif; line-height:1.5; }
+    .ticker { background:#000; border-bottom:1px solid var(--amber); padding:10px 24px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+    .badge-live { background:rgba(16,185,129,0.15); color:var(--green); border:1px solid var(--green); padding:2px 8px; border-radius:4px; font-weight:bold; }
+    .container { max-width:1200px; margin:28px auto; padding:0 20px; }
+    .hero { background:linear-gradient(135deg, #0d1117 0%, #131a24 100%); border:1px solid var(--border); border-left:4px solid var(--amber); border-radius:8px; padding:28px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+    .hero h1 { font-size:26px; color:#fff; letter-spacing:1px; }
+    .hero h1 span { color:var(--amber); }
+    .hero p { color:#9ca3af; font-size:14px; margin-top:6px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px; margin-bottom:24px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; transition:0.2s; }
+    .card:hover { border-color:var(--cyan); transform:translateY(-2px); }
+    .card-tag { font-size:11px; font-weight:bold; letter-spacing:1px; margin-bottom:8px; }
+    .card h3 { font-size:18px; color:#fff; margin-bottom:10px; }
+    .card p { font-size:13px; color:#9ca3af; margin-bottom:18px; }
+    .btn { width:100%; padding:12px; border:none; border-radius:6px; font-weight:bold; font-size:13px; cursor:pointer; font-family:inherit; letter-spacing:0.5px; transition:0.2s; }
+    .btn-green { background:var(--green); color:#000; } .btn-green:hover { background:#059669; }
+    .btn-cyan { background:var(--cyan); color:#000; } .btn-cyan:hover { background:#0891b2; }
+    .btn-red { background:var(--red); color:#fff; } .btn-red:hover { background:#dc2626; }
+    .chat-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:24px; }
+    @media(max-width:768px){ .chat-grid { grid-template-columns:1fr; } }
+    .chat-box { background:#06080b; border:1px solid var(--border); border-radius:6px; height:220px; overflow-y:auto; padding:12px; margin:12px 0; font-size:13px; }
+    .chat-msg { margin-bottom:8px; border-bottom:1px solid #111827; padding-bottom:6px; }
+    .input-row { display:flex; gap:8px; }
+    input, select { background:#06080b; border:1px solid var(--border); color:#fff; padding:10px; border-radius:6px; font-family:inherit; font-size:13px; }
+    input { flex:1; }
+    .footer { border-top:1px solid var(--border); padding:18px 24px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#6b7280; margin-top:40px; }
+    .az-btn { background:transparent; border:1px solid #374151; color:#9ca3af; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:11px; }
+    .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; z-index:999; }
+    .modal-body { background:var(--panel); border:1px solid var(--amber); border-radius:8px; padding:24px; width:90%; max-width:460px; }
   </style>
 </head>
 <body>
-  <h1>COMMANDER OPERATION // QUANT TERMINAL</h1>
-  <div class="box" id="statusBox">서버 연결 중...</div>
-  <div class="box">
-    <h3>1. Roblox HUD & StrategyCode</h3>
-    <p style="color:#aaa;font-size:14px;">버튼을 클릭해 모듈 실행 및 소개/설치 페이지로 이동합니다.</p>
-    <button class="btn-def" onclick="location.href='/api/install/defend'">Operator Code HUD (Defense)</button>
-    <button class="btn-sur" onclick="location.href='/strategy'">Strategy-Horror Code (DOORS 소개 및 설치)</button>
+  <div class="ticker">
+    <div><span class="badge-live">ONLINE</span> &nbsp;<span id="noticeTxt">LOADING...</span></div>
+    <div>FEATURED TARGET: <b id="gameTxt" style="color:var(--amber);">...</b></div>
   </div>
-  <div class="box">
-    <h3>2. Live Tactical Chat (DOORS & Defense)</h3>
-    <div class="chat" id="chatBox">로딩 중...</div>
-    <input id="msgInput" placeholder="전략 메시지를 입력하세요..." onkeypress="if(event.key==='Enter')sendMsg()">
-    <button class="btn-send" onclick="sendMsg()">전송</button>
+
+  <div class="container">
+    <div class="hero">
+      <div>
+        <h1>COMMANDER <span>OPERATION</span></h1>
+        <p>REAL-TIME C++ & PYTHON TACTICAL INTELLIGENCE // 100% ROBLOX ToS SAFE</p>
+      </div>
+      <div style="text-align:right; font-size:12px; color:var(--cyan);">
+        <div>ENGINE: EULER & QUANT CORE v0.5</div>
+        <div>STATUS: ALL SYSTEMS OPERATIONAL</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div>
+          <div class="card-tag" style="color:var(--green);">MODULE 01 // DEFENSE QUANT</div>
+          <h3>OPERATOR CODE HUD</h3>
+          <p>TDS, TDX, TTD, RTD, LTD 5종 디펜스 실시간 서포트(SUP 2.0x) 우선순위 레이더 및 72% 웨이브 스킵 연산기.</p>
+        </div>
+        <button class="btn btn-green" onclick="location.href='/api/install/defend'">[DOWNLOAD] OPERATOR HUD (.PY)</button>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-tag" style="color:var(--cyan);">MODULE 02 // ASYMMETRIC HORROR</div>
+          <h3>SURVIVALIST CODE</h3>
+          <p>Forsaken & Die of Death (105 시너지) 공식 위키 동기화 데이터 및 0.001s M1 가드 패링 타이머.</p>
+        </div>
+        <button class="btn btn-cyan" onclick="location.href='/api/install/survivalist'">[DOWNLOAD] SURVIVALIST DB (.PY)</button>
+      </div>
+
+      <div class="card" style="border-color:rgba(239,68,68,0.5);">
+        <div>
+          <div class="card-tag" style="color:var(--red);">MODULE 03 // STRATEGY-HORROR</div>
+          <h3>STRATEGY CODE (DOORS)</h3>
+          <p>호텔·광산·백도어·아웃도어 전 스테이지 DB, Hotel Hell(150%) 공략 및 C++ 오일러 음향 거리 추적기.</p>
+        </div>
+        <button class="btn btn-red" onclick="location.href='/strategy'">[OPEN] 소개창 및 설치 이동</button>
+      </div>
+    </div>
+
+    <div class="chat-grid">
+      <div class="card">
+        <h3 style="color:var(--green); font-size:15px;">DEFENSE TACTICAL CHANNEL</h3>
+        <div class="chat-box" id="defBox"></div>
+        <div class="input-row">
+          <select id="defCat"><option>T.w.P</option><option>전략 & 컨설팅</option></select>
+          <input id="defInp" placeholder="디펜스 전술 입력..." onkeypress="if(event.key==='Enter')sendDef()">
+          <button class="btn btn-green" style="width:auto; padding:0 16px;" onclick="sendDef()">전송</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="color:var(--red); font-size:15px;">SURVIVAL & DOORS CHANNEL</h3>
+        <div class="chat-box" id="surBox"></div>
+        <div class="input-row">
+          <input id="surInp" placeholder="DOORS / 서바이벌 정보 입력..." onkeypress="if(event.key==='Enter')sendSur()">
+          <button class="btn btn-red" style="width:auto; padding:0 16px;" onclick="sendSur()">전송</button>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <div class="footer">
+    <div>■ COMMANDER OPERATION // QUANT & LORE INTELLIGENCE TERMINAL</div>
+    <button class="az-btn" onclick="document.getElementById('azModal').style.display='flex'">AZ TERMINAL</button>
+  </div>
+
+  <div class="modal" id="azModal">
+    <div class="modal-body">
+      <h3 style="color:var(--amber); margin-bottom:12px;">AZ ADMIN OVERRIDE</h3>
+      <input id="azPw" type="password" placeholder="ACCESS KEY 입력..." style="width:100%; margin-bottom:10px;">
+      <input id="azNotice" placeholder="새 공지사항 입력 (선택)..." style="width:100%; margin-bottom:12px;">
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-cyan" onclick="azCmd('notice')">공지 변경</button>
+        <button class="btn btn-green" onclick="azCmd('roll')">추천게임 변경</button>
+        <button class="btn btn-red" onclick="azCmd('reset')">채팅 초기화</button>
+      </div>
+      <button class="btn" style="background:#374151; color:#fff; margin-top:10px;" onclick="document.getElementById('azModal').style.display='none'">닫기</button>
+    </div>
+  </div>
+
   <script>
-    async function refresh(){
+    async function sync(){
       try{
         const s = await (await fetch('/api/status')).json();
-        document.getElementById('statusBox').innerHTML = '<b style="color:#10B981;">ONLINE</b> | ' + s.notice + ' | Featured: <b style="color:#FFD700;">' + s.game + '</b>';
+        document.getElementById('noticeTxt').innerText = s.notice;
+        document.getElementById('gameTxt').innerText = s.game;
         const d = await (await fetch('/api/chat')).json();
+        document.getElementById('defBox').innerHTML = d.map(x => `<div class="chat-msg"><span style="color:var(--amber);">[${x.cat}]</span> <b style="color:var(--green);">${x.u}:</b> ${x.m}</div>`).join('');
         const h = await (await fetch('/api/hs/chat')).json();
-        document.getElementById('chatBox').innerHTML = [...d, ...h].map(x => '<div><b style="color:#00E5FF;">[' + x.u + ']</b> ' + x.m + '</div>').join('');
+        document.getElementById('surBox').innerHTML = h.map(x => `<div class="chat-msg"><b style="color:var(--cyan);">${x.u}:</b> ${x.m}</div>`).join('');
       }catch(e){}
     }
-    async function sendMsg(){
-      const inp = document.getElementById('msgInput');
-      if(!inp.value.trim()) return;
-      await fetch('/api/hs/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({u:'Commander', m:inp.value})});
-      inp.value = ''; refresh();
+    async function sendDef(){
+      const i = document.getElementById('defInp'), c = document.getElementById('defCat');
+      if(!i.value.trim()) return;
+      await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:c.value,u:'Commander',m:i.value})});
+      i.value=''; sync();
     }
-    refresh(); setInterval(refresh, 3000);
-  </script>
-</body>
-</html>"""
-
-STRATEGY_HTML = """<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8"><title>STRATEGY CODE // DOORS EDITION</title>
-  <style>
-    body{background:#090a0f;color:#fff;font-family:'Segoe UI',sans-serif;max-width:850px;margin:30px auto;padding:20px;}
-    .card{background:#131620;border:1px solid #ef4444;border-radius:12px;padding:24px;}
-    h1{color:#ef4444;margin-top:0;} h3{color:#ffd700;} li{line-height:1.7;color:#d1d5db;}
-    .btn{background:#ef4444;color:#fff;border:none;padding:14px 24px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;width:100%;margin-top:15px;}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>STRATEGY CODE // DOORS QUANT & LORE ASSISTANT</h1>
-    <h3>1. 지원 스테이지 및 서브플로어</h3>
-    <ul><li>호텔(1~100층), 광산(101~200층), 백도어, 아웃도어, 계단통, 아카이브 전 구간 공략</li></ul>
-    <h3>2. 고난도 모디파이어 뱃지 & 오일러 음향 엔진</h3>
-    <ul><li>Hotel Hell (150%), Not Five Stars, A-1000 조합 가이드 및 Rush/Ambush 소리 크기 기반 숨기 타이밍 알림</li></ul>
-    <button class="btn" onclick="location.href='/api/install/survivalist'">StrategyCode 설치 및 유튜브 학습기 다운로드 (.PY)</button>
-    <button class="btn" style="background:#333;" onclick="location.href='/'">메인으로 돌아가기</button>
-  </div>
-</body>
-</html>"""
-
-DEF_PY = """import tkinter as tk
-r=tk.Tk();r.title('OPERATOR CODE');r.geometry('380x200');r.configure(bg='#090a0f');r.attributes('-topmost',True)
-tk.Label(r,text='OPERATOR CODE // QUANT HUD',fg='#10B981',bg='#090a0f',font=('Segoe UI',11,'bold')).pack(pady=15)
-tk.Label(r,text='[READY] 72% Skip & SUP 2.0x',fg='#00E5FF',bg='#090a0f',font=('Segoe UI',10)).pack(pady=10)
-r.mainloop()
-"""
-
-SUR_PY = """import os, json, time, urllib.request, urllib.parse, re
-import tkinter as tk
-from tkinter import ttk
-
-DOORS_DB = {
-    "The Hotel (1~100)": "50번 도서관 책 암호, 90~99번 온실 무신호 러쉬 10초 대기, 100번 차단기 우측 선반 우선",
-    "The Mines (101~200)": "150번 그럼블 둥지 신호음 체크, 200번 댐 밸브 3단계 수위 조절",
-    "The Backdoor (-50~-1)": "시간 레버 확보, Lookman 바닥 주시, Blitz 왕복 체크",
-    "The Outdoors / Stairwell / Archive": "야외 함정(Snare) 주시, 계단통 배터리 배분, 아카이브 비밀 레버 해독",
-    "[BADGE] Hotel Hell (150%)": "El Goblino Payday + Out Of My Way + Rent Due + Blitz Oh + Key Key Key Key"
-}
-
-r = tk.Tk(); r.title('STRATEGY CODE // DOORS HUD'); r.geometry('450x280'); r.configure(bg='#090a0f'); r.attributes('-topmost', True)
-tk.Label(r, text='DOORS STRATEGY-HORROR HUD', fg='#EF4444', bg='#090a0f', font=('Consolas', 12, 'bold')).pack(pady=8)
-tk.Label(r, text='[EULER AUDIO ENGINE] SAFE | ROOM: SCANNING...', fg='#10B981', bg='#090a0f', font=('Consolas', 10, 'bold')).pack(pady=4)
-lb = tk.Listbox(r, bg='#131620', fg='#00E5FF', font=('Consolas', 9), width=58, height=10)
-for k, v in DOORS_DB.items(): lb.insert(tk.END, f"[{k}] {v}")
-lb.pack(pady=6)
-r.mainloop()
-"""
-
-@app.route("/")
-def index():
-    return MAIN_HTML
-
-@app.route("/strategy")
-def strategy():
-    return STRATEGY_HTML
-
-@app.route("/api/status")
-def status():
-    return jsonify({"notice": notice, "game": featured_game})
-
-@app.route("/api/chat")
-def get_def_chat():
-    return jsonify(def_chats)
-
-@app.route("/api/hs/chat", methods=["GET", "POST"])
-def handle_sur_chat():
-    if request.method == "POST":
-        data = request.get_json(silent=True) or {}
-        m = str(data.get("m", "")).strip()
-        u = str(data.get("u", "Commander")).strip()
-        if m:
-            sur_chats.append({"u": u, "m": m})
-        return jsonify({"ok": True})
-    return jsonify(sur_chats)
-
-@app.route("/api/install/defend")
-def install_def():
-    return Response(DEF_PY, mimetype="application/octet-stream", headers={"Content-Disposition": "attachment; filename=operator_hud.py"})
-
-@app.route("/api/install/survivalist")
-def install_sur():
-    return Response(SUR_PY, mimetype="application/octet-stream", headers={"Content-Disposition": "attachment; filename=StrategyCode.py"})
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
+    async function sendSur(){
+      const i = document.getElementById('surInp');
+      if(!i.value.trim()) return;
+      await fetch('/api/hs/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:'Commander',m:i.value})});
+      i.value=''; sync();
+    }
+    async function azCmd(act){
+      const pw = document.getElementById('azPw').value, n = document.getElementById('azNotice').value;
