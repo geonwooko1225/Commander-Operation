@@ -4,7 +4,8 @@ import ctypes
 import tkinter as tk
 
 try:
-    from pynput import keyboard as global_kb
+    import importlib
+    global_kb = importlib.import_module("pynput.keyboard")
     HAS_GLOBAL_INPUT = True
 except ImportError:
     HAS_GLOBAL_INPUT = False

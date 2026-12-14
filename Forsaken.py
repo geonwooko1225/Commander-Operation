@@ -1,9 +1,10 @@
 import time
 import threading
+import importlib
 import tkinter as tk
 
 try:
-    from pynput import keyboard as global_kb
+    global_kb = importlib.import_module("pynput.keyboard")
     HAS_GLOBAL_INPUT = True
 except ImportError:
     HAS_GLOBAL_INPUT = False

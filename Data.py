@@ -4,19 +4,20 @@ import cmath
 import time
 import ctypes
 import threading
+import importlib
 import urllib.request
 from datetime import timezone, timedelta
 import tkinter as tk
 
 try:
-    from pynput import keyboard as global_kb
-    from pynput import mouse as global_mouse
+    global_kb = importlib.import_module("pynput.keyboard")
+    global_mouse = importlib.import_module("pynput.mouse")
     HAS_GLOBAL_INPUT = True
 except ImportError:
     HAS_GLOBAL_INPUT = False
 
 try:
-    import pyttsx3
+    pyttsx3 = importlib.import_module("pyttsx3")
     HAS_TTS = True
 except ImportError:
     HAS_TTS = False
